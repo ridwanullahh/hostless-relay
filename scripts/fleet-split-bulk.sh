@@ -118,7 +118,7 @@ PHASE="${PHASE:-all}"
 
 if [ "$PHASE" = "sites" ] || [ "$PHASE" = "all" ]; then
   say "── PHASE SITES ──"
-  deploy_site hadithgems 4b0a2161e2cb4345ac8347ef2b619d4e0a2a6f7b
+  deploy_site hadithgems 97c5b67dd3e2329bc2cebaeed105f5bc1da351c0
   deploy_site quransimple 8c6f0911c04c82bd99c6ec4ca0b9de10ce4b3cc2
 fi
 
