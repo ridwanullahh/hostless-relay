@@ -1,0 +1,82 @@
+{ "ts":"20261128-234004", "op":"deploy", "app":"fleet-api", "result": 
+{
+  "deploymentSettingsRevision": 0,
+  "pendingDeployment": false,
+  "pendingSettingsFields": [],
+  "pendingBuild": false,
+  "resourceSettingsRevision": 0,
+  "resourceSettingsManagedPaths": [],
+  "name": "fleet-api",
+  "gitPlatform": "Github",
+  "gitRepo": "ridwanullahh/BirrStack-Server-Beta1",
+  "gitBranch": "main",
+  "containerPort": 8000,
+  "dockerFilePath": "Dockerfile",
+  "buildSystem": "auto",
+  "status": "SLEEPING",
+  "secretGroupBindings": [],
+  "environmentVariableMetadata": [],
+  "writeOnlyEnvironmentVariables": [],
+  "reviewAppSharedEnvironmentVariables": [],
+  "reviewAppSharedBuildArguments": [],
+  "environmentSecretMigration": {
+    "status": "pending",
+    "lastAttemptAt": "2026-11-28T23:19:41.845Z"
+  },
+  "owner": "6b09fb01e2c7f62ca65387fc",
+  "webProcess": {
+    "minCpu": 0.01,
+    "maxCpu": 0.1,
+    "minMemory": 128,
+    "maxMemory": 256,
+    "minReplicas": 1,
+    "maxReplicas": 1
+  },
+  "workerProcesses": [],
+  "customDomains": [],
+  "buildMemoryInMbs": 256,
+  "buildCpu": 0.01,
+  "buildMaxCpu": 2,
+  "buildMaxMemoryInMbs": 10240,
+  "collaborators": [
+    {
+      "email": "alpharidwanullah@gmail.com",
+      "status": "owner",
+      "role": "owner"
+    }
+  ],
+  "tier": "FREE",
+  "hostlessFilePath": "hostless.yaml",
+  "workingDirectory": "/",
+  "scaledDown": false,
+  "scaledDownByOverdue": false,
+  "scaledDownBySpendLimit": false,
+  "deleted": false,
+  "autoDeployOnPush": true,
+  "deletionCleanupAttempt": 0,
+  "deletionCleanupEnqueueAttempt": 0,
+  "projectId": "6b0a17849aebe4355eb5f3cf",
+  "projectTransferHistory": [],
+  "reviewAppConfig": {
+    "enabled": false,
+    "ttlDays": 1
+  },
+  "isReviewApp": false,
+  "gitlabWebhookVerified": false,
+  "bitbucketWebhookVerified": false,
+  "linkedDatabases": [],
+  "tracing": {
+    "enabled": false,
+    "samplingRatio": 0.1
+  },
+  "deletionCleanupUncertainAttempts": [],
+  "createdAt": "2026-11-28T23:19:41.848Z",
+  "updatedAt": "2026-11-28T23:39:59.644Z",
+  "pausedBySpendLimit": false,
+  "pausedByHostless": false,
+  "buildsOnPush": true,
+  "url": "https://fleet-api.hostless.app",
+  "resourceRestriction": null,
+  "id": "6b0b618d68c9918b13804543"
+}
+ }
