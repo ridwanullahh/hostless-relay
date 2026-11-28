@@ -1,0 +1,5 @@
+{ "ts":"20261128-200121", "op":"cli", "app":"", "result": 
+Local HEAD b607174 is not on the site's tracked branch; deploying the latest API commit instead.
+Deploying quransimple at 8c6f091 (latest commit on the site branch).
+Started deployment 6b0b3311c44fb24cf4bead88 for quransimple. Pass --wait to stream build logs.
+ }
