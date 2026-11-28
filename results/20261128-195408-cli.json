@@ -1,0 +1,217 @@
+{ "ts":"20261128-195408", "op":"cli", "app":"", "result": 
+Deploying hadithgems at 2ecf505 (from --commit).
+Deployment 6b0b2f029c3898d7f4208c36: DEPLOYMENT_QUEUED
+Deployment 6b0b2f029c3898d7f4208c36: BUILD_STARTED
+2026-11-28T19:44:21.000Z [build]  Source download: requested commit (attempt 1/3).
+2026-11-28T19:44:22.000Z [build]  Source download: large source object (attempt 1/3).
+2026-11-28T19:44:23.000Z [build]  Source download complete: 2ecf50510c26347cae0f5843f99184b17baf0339.
+2026-11-28T19:44:35.000Z [build]  v22.12.0
+2026-11-28T19:44:39.000Z [build]  npm warn config optional Use `--omit=optional` to exclude optional dependencies, or
+2026-11-28T19:44:39.000Z [build]  npm warn config `--include=optional` to include them.
+2026-11-28T19:44:39.000Z [build]  npm warn config
+2026-11-28T19:44:39.000Z [build]  npm warn config       Default value does install optional deps unless otherwise omitted.
+2026-11-28T19:47:29.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:47:29.000Z [build]  npm warn EBADENGINE   package: '@intlify/unplugin-vue-i18n@11.2.8',
+2026-11-28T19:47:29.000Z [build]  npm warn EBADENGINE   required: { node: '>= 22.13' },
+2026-11-28T19:47:29.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:47:29.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:47:31.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:47:31.000Z [build]  npm warn EBADENGINE   package: '@intlify/bundle-utils@11.2.8',
+2026-11-28T19:47:31.000Z [build]  npm warn EBADENGINE   required: { node: '>= 22.13' },
+2026-11-28T19:47:31.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:47:31.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:47:33.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:47:33.000Z [build]  npm warn EBADENGINE   package: 'eslint-visitor-keys@5.0.1',
+2026-11-28T19:47:33.000Z [build]  npm warn EBADENGINE   required: { node: '^20.19.0 || ^22.13.0 || >=24' },
+2026-11-28T19:47:33.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:47:33.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE   package: 'ast-walker-scope@0.10.0',
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE   required: { node: '^22.18.0 || >=24.11.0' },
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE   package: 'chokidar@6.0.0',
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE   required: { node: '>= 22.22' },
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:48:15.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE   package: '@babel/parser@8.1.3',
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE   required: { node: '^22.18.0 || >=24.11.0' },
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE   package: '@babel/types@8.1.3',
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE   required: { node: '^22.18.0 || >=24.11.0' },
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE   package: 'ast-kit@3.0.1',
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE   required: { node: '^22.18.0 || >=24.11.0' },
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:48:16.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE   package: '@babel/helper-string-parser@8.1.3',
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE   required: { node: '^22.18.0 || >=24.11.0' },
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE   package: '@babel/helper-validator-identifier@8.0.6',
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE   required: { node: '^22.18.0 || >=24.11.0' },
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:48:32.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:48:37.000Z [build]  npm warn EBADENGINE Unsupported engine {
+2026-11-28T19:48:37.000Z [build]  npm warn EBADENGINE   package: 'chokidar@6.0.0',
+2026-11-28T19:48:37.000Z [build]  npm warn EBADENGINE   required: { node: '>= 22.22' },
+2026-11-28T19:48:37.000Z [build]  npm warn EBADENGINE   current: { node: 'v22.12.0', npm: '10.9.0' }
+2026-11-28T19:48:37.000Z [build]  npm warn EBADENGINE }
+2026-11-28T19:49:06.000Z [build]  npm warn deprecated @esbuild-kit/esm-loader@2.6.5: Merged into tsx: https://tsx.hirok.io
+2026-11-28T19:49:07.000Z [build]  npm warn deprecated prebuild-install@7.1.3: No longer maintained. Please contact the author of the relevant native addon; alternatives are available.
+2026-11-28T19:49:09.000Z [build]  npm warn deprecated @nuxtjs/google-fonts@3.2.0: @nuxtjs/google-fonts is deprecated and no longer maintained. Use @nuxt/fonts instead: https://nuxt.com/modules/fonts/migrating-from-google-fonts
+2026-11-28T19:49:11.000Z [build]  npm warn deprecated glob@11.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-11-28T19:50:34.000Z [build]  
+2026-11-28T19:50:34.000Z [build]  > postinstall
+2026-11-28T19:50:34.000Z [build]  > nuxt prepare
+2026-11-28T19:50:34.000Z [build]  
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ◐ Downloading fonts...
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ✔ https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&display=swap
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Amiri-normal-400
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Amiri-normal-400-latin
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Amiri-normal-700
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Amiri-normal-700-latin
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Inter-normal-300-cyrillic
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Inter-normal-300
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Inter-normal-300-greek
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Inter-normal-300-latin
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Outfit-normal-400-latin
+2026-11-28T19:51:03.000Z [build]  [nuxt:google-fonts] ℹ Outfit-normal-400
+2026-11-28T19:51:04.000Z [build]  [nuxt:google-fonts] ℹ Scheherazade_New-normal-400
+2026-11-28T19:51:04.000Z [build]  [nuxt:google-fonts] ℹ Scheherazade_New-normal-400-latin
+2026-11-28T19:51:04.000Z [build]  [nuxt:google-fonts] ℹ Scheherazade_New-normal-700
+2026-11-28T19:51:04.000Z [build]  [nuxt:google-fonts] ℹ Scheherazade_New-normal-700-latin
+2026-11-28T19:51:04.000Z [build]  [nuxt:google-fonts] ✔ Download fonts completed.
+2026-11-28T19:51:04.000Z [build]  [nuxt:google-fonts] 
+2026-11-28T19:51:24.000Z [build]  │
+2026-11-28T19:51:24.000Z [build]  ◆  Types generated in .nuxt.
+2026-11-28T19:51:24.000Z [build]  
+2026-11-28T19:51:24.000Z [build]  added 985 packages, and audited 987 packages in 7m
+2026-11-28T19:51:24.000Z [build]  
+2026-11-28T19:51:24.000Z [build]  267 packages are looking for funding
+2026-11-28T19:51:24.000Z [build]    run `npm fund` for details
+2026-11-28T19:51:25.000Z [build]  npm notice
+2026-11-28T19:51:25.000Z [build]  npm notice New major version of npm available! 10.9.0 -> 12.2.3
+2026-11-28T19:51:25.000Z [build]  npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-11-28T19:51:25.000Z [build]  npm notice To update run: npm install -g npm@12.2.3
+2026-11-28T19:51:25.000Z [build]  npm notice
+2026-11-28T19:51:25.000Z [build]  
+2026-11-28T19:51:25.000Z [build]  16 vulnerabilities (15 moderate, 1 high)
+2026-11-28T19:51:25.000Z [build]  
+2026-11-28T19:51:25.000Z [build]  To address issues that do not require attention, run:
+2026-11-28T19:51:25.000Z [build]    npm audit fix
+2026-11-28T19:51:25.000Z [build]  
+2026-11-28T19:51:25.000Z [build]  To address all issues (including breaking changes), run:
+2026-11-28T19:51:25.000Z [build]    npm audit fix --force
+2026-11-28T19:51:25.000Z [build]  
+2026-11-28T19:51:25.000Z [build]  Run `npm audit` for details.
+2026-11-28T19:51:34.000Z [build]  v22.12.0
+2026-11-28T19:51:43.000Z [build]  npm warn config optional Use `--omit=optional` to exclude optional dependencies, or
+2026-11-28T19:51:43.000Z [build]  npm warn config `--include=optional` to include them.
+2026-11-28T19:51:43.000Z [build]  npm warn config
+2026-11-28T19:51:43.000Z [build]  npm warn config       Default value does install optional deps unless otherwise omitted.
+2026-11-28T19:52:01.000Z [build]  
+2026-11-28T19:52:01.000Z [build]  > build
+2026-11-28T19:52:01.000Z [build]  > nuxt build
+2026-11-28T19:52:01.000Z [build]  
+2026-11-28T19:52:12.000Z [build]  ┌  Building Nuxt for production...
+2026-11-28T19:52:22.000Z [build]  │
+2026-11-28T19:52:22.000Z [build]  ●  Nuxt 4.4.8 (with Nitro 2.14.0, Vite 7.3.8 and Vue 3.5.46)
+2026-11-28T19:52:34.000Z [build]  │
+2026-11-28T19:52:34.000Z [build]  ●  Nitro preset: node-server
+2026-11-28T19:52:49.000Z [build]  ℹ Building client...
+2026-11-28T19:53:00.000Z [build]  ℹ vite v7.3.8 building client environment for production...
+2026-11-28T19:53:00.000Z [build]  
+2026-11-28T19:53:00.000Z [build]   WARN  [plugin nuxt:module-preload-polyfill] Sourcemap is likely to be incorrect: a plugin (nuxt:module-preload-polyfill) was used to transform files, but didn't generate a sourcemap for the transformation. Consult the plugin documentation for help
+2026-11-28T19:53:00.000Z [build]  
+2026-11-28T19:53:07.000Z [build]  ℹ transforming...
+2026-11-28T19:53:30.000Z [build]  ℹ ✓ 272 modules transformed.
+2026-11-28T19:53:33.000Z [build]  ℹ computing gzip size...
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Inter-normal-300-vietnamese.CBcvBZtf.woff2          10.25 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Amiri-normal-400-latin-ext.C9hoIjPx.woff2           10.44 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Amiri-normal-700-latin-ext.ByFuOT8o.woff2           10.86 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Inter-normal-300-greek-ext.DlzME5K_.woff2           11.23 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Scheherazade_New-normal-700-latin.BRBC5bke.woff2    13.10 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Scheherazade_New-normal-400-latin.X_aqx3In.woff2    13.88 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Outfit-normal-400-latin-ext.DdQaqQDo.woff2          14.81 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Inter-normal-300-cyrillic.DqGufNeO.woff2            18.75 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Inter-normal-300-greek.CkhJZR-_.woff2               19.00 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Amiri-normal-400-latin.Czk41Rjn.woff2               19.54 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Amiri-normal-700-latin.DIjoEGk6.woff2               20.30 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/manifest.json                                             23.55 kB │ gzip:  1.97 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Inter-normal-300-cyrillic-ext.BOeWTOD4.woff2        25.96 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Outfit-normal-400-latin.Bc-8i84L.woff2              32.29 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Inter-normal-300-latin.Dx4kXJAl.woff2               48.26 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Scheherazade_New-normal-400-arabic.BQFftFrr.woff2   79.37 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Inter-normal-300-latin-ext.DO1Apj_S.woff2           85.07 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Scheherazade_New-normal-700-arabic.BgseUfDr.woff2   89.41 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Amiri-normal-700-arabic.D8FrblyB.woff2              99.97 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Amiri-normal-400-arabic.D0NIBXga.woff2             108.56 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/export.DEycBAWD.css                                  0.17 kB │ gzip:  0.15 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/bookmarks.B4bmfjN-.css                               0.31 kB │ gzip:  0.19 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/collections.Dd4nmgFm.css                             0.31 kB │ gzip:  0.19 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/import.vUFM8wlD.css                                  0.72 kB │ gzip:  0.35 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/_bookId_.ZV441pFL.css                                0.77 kB │ gzip:  0.32 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/HadithCard.CHoKzYVv.css                              1.03 kB │ gzip:  0.43 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/admin.C4-KtPFc.css                                   1.07 kB │ gzip:  0.41 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/login.Dy6oB6fy.css                                   1.23 kB │ gzip:  0.43 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/CollectionCard.BmheYdsE.css                          1.51 kB │ gzip:  0.51 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/_hadithId_.DpbCzOzW.css                              1.58 kB │ gzip:  0.57 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/collections.CouYnNw8.css                             1.74 kB │ gzip:  0.64 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/search.9V7DE5FP.css                                  1.78 kB │ gzip:  0.60 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/error-500.BW0Y54Of.css                               1.91 kB │ gzip:  0.73 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/hadiths.CIzhUdh2.css                                 1.94 kB │ gzip:  0.66 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/settings.IKC2prCj.css                                2.02 kB │ gzip:  0.63 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/error-404.C3kT2QX-.css                               2.43 kB │ gzip:  0.86 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/_slug_.y8n7-yZB.css                                  2.46 kB │ gzip:  0.68 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/default.D1Y7518R.css                                 3.06 kB │ gzip:  0.95 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/admin.BsjcBLU7.css                                   3.20 kB │ gzip:  0.95 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/pages.D1I2pI9u.css                                   4.26 kB │ gzip:  1.19 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/_id_.CR2lPt8l.css                                    5.39 kB │ gzip:  1.29 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/entry.DXluGC91.css                                  37.93 kB │ gzip:  9.94 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/DlAUqK2U.js                                          0.09 kB │ gzip:  0.10 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/CDfEhYz1.js                                          0.33 kB │ gzip:  0.25 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/DmQzj9Fz.js                                          1.21 kB │ gzip:  0.70 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/BIKuTxj7.js                                          1.60 kB │ gzip:  0.79 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/DUJiE2WE.js                                          1.83 kB │ gzip:  1.05 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/DzIpdIp4.js                                          1.98 kB │ gzip:  1.04 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/CZC72HY-.js                                          2.28 kB │ gzip:  1.11 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/CgqJHha0.js                                          2.30 kB │ gzip:  1.23 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Dj-zWQs0.js                                          2.84 kB │ gzip:  1.36 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/BCXfYVlJ.js                                          2.84 kB │ gzip:  1.36 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Cu5V10rI.js                                          3.39 kB │ gzip:  1.19 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Kjue0iBi.js                                          3.51 kB │ gzip:  1.57 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/BfB7sLn7.js                                          3.78 kB │ gzip:  1.69 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/BJyPwWgd.js                                          3.81 kB │ gzip:  1.31 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/DawEO1XA.js                                          3.82 kB │ gzip:  1.72 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/BE84b3CD.js                                          4.25 kB │ gzip:  2.00 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/F-jf1HT-.js                                          4.43 kB │ gzip:  1.69 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/6MQhsgfP.js                                          4.62 kB │ gzip:  2.00 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Bdgo2jNs.js                                          4.75 kB │ gzip:  1.35 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Cci69QjP.js                                          5.34 kB │ gzip:  2.00 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Cy5bzhfa.js                                          5.65 kB │ gzip:  2.25 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/BIDOJBZ6.js                                          6.68 kB │ gzip:  2.54 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/DqYzvFH2.js                                          7.45 kB │ gzip:  2.86 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/CBq4Zcuk.js                                          9.98 kB │ gzip:  3.61 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ../node_modules/.cache/nuxt/.nuxt/dist/client/_nuxt/Bm3Jv0Kq.js                                        207.44 kB │ gzip: 77.62 kB
+2026-11-28T19:53:34.000Z [build]  ℹ ✓ built in 33.50s
+2026-11-28T19:53:34.000Z [build]  ✔ Client built in 45369ms
+2026-11-28T19:53:34.000Z [build]  ℹ Building server...
+2026-11-28T19:53:41.000Z [build]  ℹ vite v7.3.8 building ssr environment for production...
+2026-11-28T19:53:41.000Z [build]  ℹ transforming...
+2026-11-28T19:53:51.000Z [build]  ℹ ✓ 213 modules transformed.
+2026-11-28T19:53:51.000Z [build]  ℹ rendering chunks...
+2026-11-28T19:53:51.000Z [build]  ℹ ✓ built in 10.18s
+2026-11-28T19:53:51.000Z [build]  ✔ Server built in 17524ms
+2026-11-28T19:53:54.000Z [build]  [nitro] ✔ Generated public .output/public
+2026-11-28T19:53:54.000Z [build]  [nitro] ℹ Building Nuxt Nitro server (preset: node-server, compatibility date: 2025-07-15)
+Error: Timed out after 600s waiting for deployment 6b0b2f029c3898d7f4208c36 (last status: BUILD_STARTED).
+ }
