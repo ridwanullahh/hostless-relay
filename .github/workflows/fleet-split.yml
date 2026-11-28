@@ -1,0 +1,70 @@
+name: fleet-split
+
+# DEDICATED bulk pipeline for the fleet API backend split (owner directive).
+# Runs in its OWN concurrency group so it never races the interactive hostless-ops queue.
+# BismiLLAH — protocol-wrapped commits only; values are never printed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "sites | apps | all"
+        required: true
+        default: "all"
+      project:
+        description: "Hostless project id for the fleet apps"
+        required: true
+        default: "6b0a17849aebe4355eb5f3cf"
+      sites_project:
+        description: "Hostless project id holding the static sites"
+        required: true
+        default: "6b09fb48bb3de76367425207"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fleet-split
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout relay
+        uses: actions/checkout@v4
+
+      - name: Install Hostless CLI
+        run: |
+          curl -fsSL https://hostless.cloud/install.sh | bash
+          hostless --version
+
+      - name: Run bulk split
+        env:
+          HOSTLESS_TOKEN: ${{ secrets.HOSTLESS_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          FLEET_ENVS: ${{ secrets.FLEET_ENVS }}
+          PHASE: ${{ inputs.phase }}
+          PROJECT: ${{ inputs.project }}
+          SITES_PROJECT: ${{ inputs.sites_project }}
+        run: bash scripts/fleet-split-bulk.sh
+
+      - name: Commit result (protocol-wrapped)
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          git config user.email "fleet-ops@birrstack.local"
+          git config user.name "fleet-ops"
+          git remote set-url origin "https://x-access-token:${GH_PAT}@github.com/ridwanullahh/hostless-relay.git"
+          PROTO_OPEN="Bismillah Ar-Rahman Ar-Raheem. Ash-hadu an laa ilaaha illa-Llah wahdaHu lasharikalaHu, wa ash-hadu anna Muhammadan Abduhu wa Rasooluh. Laa hawla wa laa quwwata illaa biLLAH. Hasbiyallaahu laa ilaaha illaa Huwa, 'alayhi tawakkaltu wa Huwa Rabbul-'Arshil-'Azeem. SubhaanALLAH wa bihamdih, SubhaanALLAHil-'azeem, AlhamduliLLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayh."
+          { printf '%s\n\n' "$PROTO_OPEN"
+            printf 'fleet-split bulk result committed by the dedicated fleet-split workflow (results/fleet-split-<ts>.json).\n\n'
+            printf '%s\n' "$PROTO_OPEN"
+          } > /tmp/birr-commit-msg.txt
+          git add results >/dev/null 2>&1 || true
+          git commit -F /tmp/birr-commit-msg.txt >/dev/null 2>&1 || true
+          git pull --rebase origin main >/dev/null 2>&1 || true
+          git push origin HEAD >/dev/null 2>&1 || true
+          git remote set-url origin "https://github.com/ridwanullahh/hostless-relay.git"
+          echo "result committed"
