@@ -59,6 +59,10 @@ on:
         description: "Arguments for the hostless CLI (cli op)"
         required: false
         default: ""
+      fetch_url:
+        description: "Absolute URL for the fetch op"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -99,4 +103,5 @@ jobs:
           API_PATH: ${{ inputs.api_path }}
           BODY64: ${{ inputs.api_body_b64 }}
           CLI_ARGS: ${{ inputs.cli_args }}
+          FETCH_URL: ${{ inputs.fetch_url }}
         run: bash scripts/run.sh
