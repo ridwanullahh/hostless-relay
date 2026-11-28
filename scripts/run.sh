@@ -73,7 +73,12 @@ case "$OP" in
     mask_env_payload
     clone_repo
     # ensure the project exists (CLI only auto-creates when NO project exists at all)
-    hostless create project "$PROJECT" -y 2>&1 | tail -3 || true
+    # If PROJECT is a 24-hex id, skip create-project (creating by id string would duplicate).
+    case "${PROJECT:-}" in
+      [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
+        say "project input is an id (${PROJECT}) — skipping create-project";;
+      *) hostless create project "$PROJECT" -y 2>&1 | tail -3 || true;;
+    esac
     cd workclone
     say "creating app $APP in project $PROJECT from ${REPO}@${BRANCH:-main} workdir=${WORKDIR:-server}"
     if hostless create app "$APP" --project "$PROJECT" --wait -y 2>&1 | tail -40; then
