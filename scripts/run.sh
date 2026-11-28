@@ -144,6 +144,15 @@ case "$OP" in
     write_result api-call /tmp/api.json
     ;;
 
+  cli)
+    # generic hostless CLI runner (site ops, help, etc.) — BismiLLAH.
+    # CLI_ARGS arrives via workflow input; output is saved to results/.
+    say "running: hostless ${CLI_ARGS:-help}"
+    hostless ${CLI_ARGS:---help} > /tmp/cli.out 2>&1 || true
+    head -c 8000 /tmp/cli.out; echo
+    write_result cli /tmp/cli.out
+    ;;
+
   *)
     die "unknown op: $OP (list|create|env-set|deploy|info|api-call)"
     ;;
