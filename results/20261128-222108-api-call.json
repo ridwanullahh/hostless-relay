@@ -1,0 +1,2 @@
+{ "ts":"20261128-222108", "op":"api-call", "app":"", "result": 
+{"message":"Cannot PATCH /v1/projects/6b0a17849aebe4355eb5f3cf/apps/6b0b2b5f8cc07bf9daa34428","error":"Not Found","statusCode":404} }
