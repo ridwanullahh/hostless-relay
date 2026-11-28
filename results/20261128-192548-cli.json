@@ -1,0 +1,28 @@
+{ "ts":"20261128-192548", "op":"cli", "app":"", "result": 
+Usage: hostless [options] [command]
+
+Deploy and manage Hostless apps, sites, workers, cron jobs, and databases
+
+Options:
+  -v, --version       output the version number
+  --project <id>      project id (or name); defaults to the linked project
+  --app <name>        target app
+  --site <name>       target static site
+  --worker <name>     target worker
+  --cron <name>       target cron job
+  --json              print machine-readable JSON to stdout
+  -y, --yes           skip confirmation prompts
+  -h, --help          display help for command
+
+Commands:
+  list <type>         List resources (apps, sites, workers, cron, db, projects)
+  info <type> <name>  Show details for one resource
+  auth                Log in to and out of Hostless
+  create              Create a project or an app
+  project             Link this directory to a Hostless project and service
+  env                 Manage environment variables
+  deploy [options]    Trigger a new deployment from a git commit
+  logs [options]      Show recent runtime logs
+  update              Update the Hostless CLI to the latest release
+  help [command]      display help for command
+ }
