@@ -55,6 +55,10 @@ on:
         description: "base64 JSON body for api-call op"
         required: false
         default: ""
+      cli_args:
+        description: "Arguments for the hostless CLI (cli op)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -94,4 +98,5 @@ jobs:
           API_METHOD: ${{ inputs.api_method }}
           API_PATH: ${{ inputs.api_path }}
           BODY64: ${{ inputs.api_body_b64 }}
+          CLI_ARGS: ${{ inputs.cli_args }}
         run: bash scripts/run.sh
