@@ -1,0 +1,24 @@
+{ "ts":"20261128-192701", "op":"cli", "app":"", "result": 
+Usage: hostless deploy [options] [command]
+
+Trigger a new deployment from a git commit
+
+Options:
+  --wait               stream build logs and wait for a terminal status
+  --commit <sha>       commit SHA to deploy (default: local HEAD if known)
+  --timeout <seconds>  how long --wait may run (default 1800) (default: "1800")
+  -h, --help           display help for command
+
+Global Options:
+  -v, --version        output the version number
+  --project <id>       project id (or name); defaults to the linked project
+  --app <name>         target app
+  --site <name>        target static site
+  --worker <name>      target worker
+  --cron <name>        target cron job
+  --json               print machine-readable JSON to stdout
+  -y, --yes            skip confirmation prompts
+
+Commands:
+  status <id>          Show the status of a deployment
+ }
