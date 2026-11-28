@@ -153,6 +153,15 @@ case "$OP" in
     write_result cli /tmp/cli.out
     ;;
 
+  fetch)
+    # generic HTTPS fetch (live verification of deployed sites/apps from runner
+    # IPs — the owner's sandbox IP is WAF-blocked by Hostless). BismiLLAH.
+    say "fetching: ${FETCH_URL:-}"
+    curl -sS -m 30 -w "\n@@HTTP:%{http_code} size:%{size_download}@@\n" "${FETCH_URL:-}" > /tmp/fetch.out 2>&1 || true
+    head -c 4000 /tmp/fetch.out; echo
+    write_result fetch /tmp/fetch.out
+    ;;
+
   *)
     die "unknown op: $OP (list|create|env-set|deploy|info|api-call)"
     ;;
