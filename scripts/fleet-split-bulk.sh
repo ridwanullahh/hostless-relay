@@ -36,11 +36,11 @@ mask_env_key() {
   done
 }
 
-deploy_site() { # deploy_site <name>
-  local NAME="$1"
-  say "SITE ${NAME}: deploying (wait, cap 20min)"
+deploy_site() { # deploy_site <name> <commit-sha>
+  local NAME="$1" SHA="$2"
+  say "SITE ${NAME}: deploying commit ${SHA} (wait, cap 20min)"
   local OUT
-  OUT=$(hostless deploy --site "$NAME" --project "$SITES_PROJECT" --wait --timeout 1200 2>&1 | tail -c 6000) || true
+  OUT=$(hostless deploy --site "$NAME" --project "$SITES_PROJECT" --commit "$SHA" --wait --timeout 1200 2>&1 | tail -c 6000) || true
   local STATUS TAIL
   STATUS=$(hostless info site "$NAME" --project "$SITES_PROJECT" --json 2>/dev/null | jq -r '.status // "unknown"' 2>/dev/null || echo unknown)
   TAIL=$(printf '%s' "$OUT" | tail -n 40 | jq -Rs .)
@@ -50,7 +50,7 @@ deploy_site() { # deploy_site <name>
   say "SITE ${NAME}: status=${STATUS} http=${HTTP}"
 }
 
-deploy_app() { # deploy_app <app> <repo-fullname> <env-key>
+deploy_app() { # deploy_app <app> <repo-fullname> <env-key-SVC-NAME>
   local APP="$1" REPO="$2" ENVKEY="$3"
   mask_env_key "$ENVKEY"
 
@@ -66,13 +66,22 @@ deploy_app() { # deploy_app <app> <repo-fullname> <env-key>
       return
     fi
     git -C "workclone-${APP}" remote set-url origin "https://github.com/${REPO}.git"
-    ( cd "workclone-${APP}" && hostless create app "$APP" --project "$PROJECT" -y 2>&1 | tail -5 ) || true
+    local CREATE_OUT
+    CREATE_OUT=$( cd "workclone-${APP}" && hostless create app "$APP" --project "$PROJECT" -y 2>&1 | tail -8 ) || true
     rm -rf "workclone-${APP}"
+    local STILL_MISSING
+    STILL_MISSING=$(hostless list apps --json --project "$PROJECT" 2>/dev/null | jq -r --arg a "$APP" '[.[] | select(.name == $a)] | length' 2>/dev/null || echo 0)
+    if [ "${STILL_MISSING:-0}" -eq 0 ]; then
+      record "app" "$APP" "create-failed" "$(printf '%s' "$CREATE_OUT" | tail -n 6 | jq -Rs .)"
+      say "APP ${APP}: CREATE FAILED — ${CREATE_OUT}"
+      return
+    fi
+    say "APP ${APP}: created"
   else
     say "APP ${APP}: exists — skipping create"
   fi
 
-  # 2) env-set (complete merged set, upsert-only)
+  # 2) env-set (complete merged set, upsert-only) — FLEET_ENVS is keyed by SERVICE name
   local PAY
   PAY=$(printf '%s' "${FLEET_ENVS:-}" | jq -r --arg app "$ENVKEY" '.[$app] // ""') || true
   if [ -n "$PAY" ]; then
@@ -109,32 +118,32 @@ PHASE="${PHASE:-all}"
 
 if [ "$PHASE" = "sites" ] || [ "$PHASE" = "all" ]; then
   say "── PHASE SITES ──"
-  deploy_site hadithgems
-  deploy_site quransimple
+  deploy_site hadithgems 4b0a2161e2cb4345ac8347ef2b619d4e0a2a6f7b
+  deploy_site quransimple 8c6f0911c04c82bd99c6ec4ca0b9de10ce4b3cc2
 fi
 
 if [ "$PHASE" = "apps" ] || [ "$PHASE" = "all" ]; then
-  say "── PHASE APPS (20 platforms) ──"
-  deploy_app mj-api        ridwanullahh/MuslimJambite-BirrStack-Pair        muslimjambite
-  deploy_app pl-api        ridwanullahh/Prolearning-BirrStack-Pair-Beta     prolearning
-  deploy_app bv-api        ridwanullahh/BirrVideogen-BirrStack-Pair-Beta    birrvideogen
-  deploy_app cc-api        ridwanullahh/CareConnect-BirrStack-Pair-Beta     careconnect
-  deploy_app ga-api        ridwanullahh/Go-Audioly-BirrStack-Pair-Beta      goaudioly
-  deploy_app bb-api        ridwanullahh/BirrBooks-BirrStack-Pair            birrbooks
-  deploy_app bc-api        ridwanullahh/BirrClass-BirrStack-Pair            birrclass
-  deploy_app pd-api        ridwanullahh/Prodesign-BirrStack-Pair            prodesign
-  deploy_app rf-api        ridwanullahh/Researchful-BirrStack-Pair          researchful
-  deploy_app kb-api        ridwanullahh/KaatibAI-BirrStack-Pair             kaatibai
-  deploy_app bp-api        ridwanullahh/BirrPubs-Beta                       birrpubs
-  deploy_app bpl-api       ridwanullahh/BirrPubs-Lab-Beta                   birrpubslab
-  deploy_app bq-api        ridwanullahh/BirrQuotes-BirrStack-Pair           birrquotes
-  deploy_app br-api        ridwanullahh/Birr-Recharge-Beta-BirrStack        birrrecharge
-  deploy_app bt-api        ridwanullahh/Birr-Teachers-Teaching-Aids-Beta-   birrteachers
-  deploy_app ah-api        ridwanullahh/Alhaneef-Institute-BirrStack-Pair   alhaneef
-  deploy_app iq-api        ridwanullahh/Iqroh-Beta-BirrStack                iqroh
-  deploy_app lg-api        ridwanullahh/Lughoh-BirrStack                    lughoh
-  deploy_app btr-api       ridwanullahh/BirrTranslation-BirrStack-Pair-Beta birrtranslation
-  deploy_app ar-api        ridwanullahh/BirrStack-AIRouter-Pair             airouter
+  say "── PHASE APPS (20 platforms — env key = service name) ──"
+  deploy_app mj-api        ridwanullahh/MuslimJambite-BirrStack-Pair        mj-api
+  deploy_app pl-api        ridwanullahh/Prolearning-BirrStack-Pair-Beta     pl-api
+  deploy_app bv-api        ridwanullahh/BirrVideogen-BirrStack-Pair-Beta    bv-api
+  deploy_app cc-api        ridwanullahh/CareConnect-BirrStack-Pair-Beta     cc-api
+  deploy_app ga-api        ridwanullahh/Go-Audioly-BirrStack-Pair-Beta      ga-api
+  deploy_app bb-api        ridwanullahh/BirrBooks-BirrStack-Pair            bb-api
+  deploy_app bc-api        ridwanullahh/BirrClass-BirrStack-Pair            bc-api
+  deploy_app pd-api        ridwanullahh/Prodesign-BirrStack-Pair            pd-api
+  deploy_app rf-api        ridwanullahh/Researchful-BirrStack-Pair          rf-api
+  deploy_app kb-api        ridwanullahh/KaatibAI-BirrStack-Pair             kb-api
+  deploy_app bp-api        ridwanullahh/BirrPubs-Beta                       bp-api
+  deploy_app bpl-api       ridwanullahh/BirrPubs-Lab-Beta                   bpl-api
+  deploy_app bq-api        ridwanullahh/BirrQuotes-BirrStack-Pair           bq-api
+  deploy_app br-api        ridwanullahh/Birr-Recharge-Beta-BirrStack        br-api
+  deploy_app bt-api        ridwanullahh/Birr-Teachers-Teaching-Aids-Beta-   bt-api
+  deploy_app ah-api        ridwanullahh/Alhaneef-Institute-BirrStack-Pair   ah-api
+  deploy_app iq-api        ridwanullahh/Iqroh-Beta-BirrStack                iq-api
+  deploy_app lg-api        ridwanullahh/Lughoh-BirrStack                    lg-api
+  deploy_app btr-api       ridwanullahh/BirrTranslation-BirrStack-Pair-Beta btr-api
+  deploy_app ar-api        ridwanullahh/BirrStack-AIRouter-Pair             ar-api
 fi
 
 say "writing summary: $RESULT"
