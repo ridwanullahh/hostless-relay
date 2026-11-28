@@ -1,0 +1,54 @@
+{ "ts":"20261128-200022", "op":"fetch", "app":"", "result": 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>القرآن الكريم - Digital Mushaf</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>بسم الله الرحمن الرحيم</h1>
+            <h2>القرآن الكريم</h2>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab active" data-view="surah">السور</button>
+            <button class="tab" data-view="juz">الأجزاء</button>
+            <button class="tab" data-view="read">القراءة</button>
+        </nav>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="ابحث في القرآن...">
+        </div>
+
+        <div id="surahView" class="view active">
+            <div id="surahList" class="list-container">
+                <div class="loading">جاري التحميل...</div>
+            </div>
+        </div>
+
+        <div id="juzView" class="view">
+            <div id="juzList" class="list-container">
+                <div class="juz-grid"></div>
+            </div>
+        </div>
+
+        <div id="readView" class="view">
+            <div class="reader-controls">
+                <button id="prevPage">السابق</button>
+                <span id="pageInfo">صفحة 1</span>
+                <button id="nextPage">التالي</button>
+            </div>
+            <div id="ayahContainer" class="ayah-container"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a61bf5567e5da32d',t:'MTc5NTg5NjAyMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a61bf5567e5da32d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
+
+@@HTTP:200 size:2773@@
+ }
