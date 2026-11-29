@@ -1,0 +1,4 @@
+{ "ts":"20261129-052246", "op":"fetch", "app":"", "result": 
+{"error":{"code":"COLLECTION_FORBIDDEN","message":"collection not allowed: db","requestId":"rmx1e7oa7LTGzAumC"}}
+@@HTTP:403 size:112@@
+ }
