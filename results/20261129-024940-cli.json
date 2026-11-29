@@ -1,0 +1,316 @@
+{ "ts":"20261129-024940", "op":"cli", "app":"", "result": 
+{
+  "deploymentSettingsRevision": 1,
+  "pendingDeployment": true,
+  "pendingSettingsFields": [
+    "environmentVariables"
+  ],
+  "pendingBuild": true,
+  "resourceSettingsRevision": 7,
+  "resourceSettingsManagedPaths": [],
+  "name": "btr-api",
+  "gitPlatform": "Github",
+  "gitRepo": "ridwanullahh/BirrTranslation-BirrStack-Pair-Beta",
+  "gitBranch": "main",
+  "containerPort": 8000,
+  "dockerFilePath": "./apps/birrtranslation/Dockerfile",
+  "buildSystem": "docker",
+  "status": "SLEEPING",
+  "secretGroupBindings": [],
+  "environmentVariableMetadata": [
+    {
+      "name": "ADMIN_EMAIL",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "ADMIN_EMAILS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "ADMIN_PASSWORD",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "BIRRTRANSLATION_ALLOWED_ORIGINS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "BIRRTRANSLATION_PUBLIC_BASE_URL",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "BIRR_BOOTSTRAP_ADMIN_KEY",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "BIRR_JWT_SECRET",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "BIRR_VAULT_KEY",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "CORS_ORIGINS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_AI_COMBOS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_AI_PROVIDERS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_AI_SANDBOX",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_BYOK_COLLECTION",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_FLAGS_COLLECTION",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_LIGHTBASE_BASE_URL",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_PAY_SANDBOX",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_PLATFORM_ADMIN_EMAILS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_WEBSEARCH_DDGBASE",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "FLEET_WEBSEARCH_DDGLITEBASE",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "LIGHTBASE_BASE_URL",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "LIGHTBASE_BIRRTRANSLATION_KEY",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "LIGHTBASE_BIRRTRANSLATION_PROJECT",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "NODE_ENV",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "NODE_OPTIONS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    },
+    {
+      "name": "PLATFORM_ADMIN_EMAILS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-11-29T02:36:10.958Z"
+    }
+  ],
+  "writeOnlyEnvironmentVariables": [],
+  "reviewAppSharedEnvironmentVariables": [],
+  "reviewAppSharedBuildArguments": [],
+  "environmentSecretMigration": {
+    "status": "pending",
+    "lastAttemptAt": "2026-11-29T02:36:10.958Z"
+  },
+  "owner": "6b09fb01e2c7f62ca65387fc",
+  "webProcess": {
+    "minCpu": 0.01,
+    "maxCpu": 0.1,
+    "minMemory": 128,
+    "maxMemory": 128,
+    "minReplicas": 1,
+    "maxReplicas": 1,
+    "command": "node guard.mjs && node apps/birrtranslation/server.mjs",
+    "healthCheckIntervalInSeconds": 20,
+    "healthCheckHttpPath": "/health",
+    "healthCheckProbeType": "http"
+  },
+  "workerProcesses": [],
+  "customDomains": [],
+  "buildMemoryInMbs": 256,
+  "buildCpu": 0.01,
+  "buildMaxCpu": 2,
+  "buildMaxMemoryInMbs": 2048,
+  "collaborators": [
+    {
+      "email": "alpharidwanullah@gmail.com",
+      "status": "owner",
+      "role": "owner"
+    }
+  ],
+  "tier": "FREE",
+  "hostlessFilePath": "hostless.yaml",
+  "workingDirectory": "server",
+  "scaledDown": false,
+  "scaledDownByOverdue": false,
+  "scaledDownBySpendLimit": false,
+  "deleted": false,
+  "autoDeployOnPush": true,
+  "deletionCleanupAttempt": 0,
+  "deletionCleanupEnqueueAttempt": 0,
+  "projectId": "6b0a17849aebe4355eb5f3cf",
+  "projectTransferHistory": [],
+  "reviewAppConfig": {
+    "enabled": false,
+    "ttlDays": 1
+  },
+  "isReviewApp": false,
+  "gitlabWebhookVerified": false,
+  "bitbucketWebhookVerified": false,
+  "linkedDatabases": [],
+  "tracing": {
+    "enabled": false,
+    "samplingRatio": 0.1
+  },
+  "deletionCleanupUncertainAttempts": [],
+  "createdAt": "2026-11-29T01:56:04.559Z",
+  "updatedAt": "2026-11-29T02:49:19.955Z",
+  "forgeWebhookId": null,
+  "trafficEnrollmentRevision": 1,
+  "pausedBySpendLimit": false,
+  "pausedByHostless": false,
+  "buildsOnPush": true,
+  "url": "https://btr-api.hostless.app",
+  "resourceRestriction": null,
+  "id": "6b0b8634262a6ad604cb2613"
+}
+ }
