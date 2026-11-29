@@ -1,0 +1,2 @@
+{ "ts":"20261129-102939", "op":"api-call", "app":"", "result": 
+{"message":["property deploymentType should not exist","gitPlatform must be a string","gitPlatform should not be empty","gitCommitHash must be a string","gitCommitHash should not be empty"],"error":"Bad Request","statusCode":400} }
