@@ -104,8 +104,14 @@ case "$OP" in
     umask 077; TMPENV=$(mktemp); decode_env_payload "$PAY" > "$TMPENV"
     mapfile -t PAIRS < <(grep -vE '^\s*(#|$)' "$TMPENV")
     rm -f "$TMPENV"
-    say "setting ${#PAIRS[@]} env vars on $APP (values masked)"
-    hostless env set "${PAIRS[@]}" --app "$APP" --project "$PROJECT" --deploy 2>&1 | tail -20
+    say "setting ${#PAIRS[@]} env vars on $APP (chunked at 80/call — the platform silently caps a single call; env set is UPSERT so chunking is safe)"
+    CHUNK=80
+    for ((i=0; i<${#PAIRS[@]}; i+=CHUNK)); do
+      BATCH=("${PAIRS[@]:i:CHUNK}")
+      say "chunk $((i/CHUNK+1)): ${#BATCH[@]} vars"
+      hostless env set "${BATCH[@]}" --app "$APP" --project "$PROJECT" 2>&1 | tail -3
+    done
+    hostless env set BIRRSTACK_ENVS_APPLIED=1 --app "$APP" --project "$PROJECT" --deploy 2>&1 | tail -3
     hostless env list --app "$APP" --project "$PROJECT" 2>&1 | tail -60
     hostless list apps --json > /tmp/r2.json 2>/dev/null || echo '{}' > /tmp/r2.json
     write_result env-set /tmp/r2.json
