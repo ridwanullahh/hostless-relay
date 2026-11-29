@@ -43,6 +43,14 @@ on:
         description: "hostless.yaml path override"
         required: false
         default: ""
+      site_commit:
+        description: "Commit SHA for site-deploy / site-bootstrap"
+        required: false
+        default: ""
+      site_repo:
+        description: "Repo full name for site-bootstrap (owner/name)"
+        required: false
+        default: ""
       api_method:
         description: "HTTP method for api-call op"
         required: false
@@ -98,6 +106,8 @@ jobs:
           STARTCMD: ${{ inputs.startcmd }}
           HEALTHPATH: ${{ inputs.healthpath }}
           HOSTLESSFILE: ${{ inputs.hostlessfile }}
+          SITE_COMMIT: ${{ inputs.site_commit }}
+          SITE_REPO: ${{ inputs.site_repo }}
           FLEET_ENVS: ${{ secrets.FLEET_ENVS }}
           API_METHOD: ${{ inputs.api_method }}
           API_PATH: ${{ inputs.api_path }}

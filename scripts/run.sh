@@ -150,6 +150,42 @@ case "$OP" in
     write_result api-call /tmp/api.json
     ;;
 
+  site-deploy)
+    # STATIC SITE deploy by commit â BismiLLAH. APP=site name; SITE_COMMIT optional.
+    [ -n "${APP:-}" ] || die "app (site name) required"
+    say "SITE ${APP}: deploying commit ${SITE_COMMIT:-HEAD@repo-default} (wait, cap 30min)"
+    OUT=$(hostless deploy --site "$APP" --project "$PROJECT" ${SITE_COMMIT:+--commit "$SITE_COMMIT"} --wait --timeout 1800 2>&1) || true
+    STATUS=$(hostless info site "$APP" --project "$PROJECT" --json 2>/dev/null | jq -r '.status // "unknown"' 2>/dev/null || echo unknown)
+    HTTP=$(curl -sS -m 30 -o /dev/null -w "%{http_code}" "https://${APP}.hostless.site/" 2>/dev/null || echo "000")
+    TAIL=$(printf '%s' "$OUT" | tail -n 50 | jq -Rs .)
+    { echo "{\"status\":\"$STATUS\",\"http\":$HTTP,\"tail\":$TAIL}"; } > /tmp/sd.json
+    cat /tmp/sd.json | head -c 6000; echo
+    write_result site-deploy /tmp/sd.json
+    ;;
+
+  site-bootstrap)
+    # NEW static site: clone SITE_REPO, create the site (if missing), deploy by commit.
+    [ -n "${APP:-}" ] || die "app (site name) required"
+    [ -n "${SITE_REPO:-}" ] || die "SITE_REPO required for site-bootstrap"
+    rm -rf workclone-site
+    git clone --depth 1 --branch "${BRANCH:-main}" "https://x-access-token:${GH_PAT}@github.com/${SITE_REPO}.git" workclone-site || die "clone failed: $SITE_REPO"
+    EXISTS=$(hostless list sites --json --project "$PROJECT" 2>/dev/null | jq -r --arg a "$APP" '[.[] | select(.name == $a)] | length' 2>/dev/null || echo 0)
+    if [ "${EXISTS:-0}" -eq 0 ]; then
+      say "creating site $APP in project $PROJECT"
+      ( cd workclone-site && hostless create site "$APP" --project "$PROJECT" -y 2>&1 | tail -6 ) || true
+    fi
+    SHA=$(git -C workclone-site rev-parse HEAD)
+    say "SITE ${APP}: deploying ${SITE_REPO}@${SHA}"
+    OUT=$( cd workclone-site && hostless deploy --site "$APP" --project "$PROJECT" --commit "${SITE_COMMIT:-$SHA}" --wait --timeout 1800 2>&1 ) || true
+    STATUS=$(hostless info site "$APP" --project "$PROJECT" --json 2>/dev/null | jq -r '.status // "unknown"' 2>/dev/null || echo unknown)
+    HTTP=$(curl -sS -m 30 -o /dev/null -w "%{http_code}" "https://${APP}.hostless.site/" 2>/dev/null || echo "000")
+    TAIL=$(printf '%s' "$OUT" | tail -n 50 | jq -Rs .)
+    { echo "{\"status\":\"$STATUS\",\"http\":$HTTP,\"tail\":$TAIL}"; } > /tmp/sb.json
+    head -c 6000 /tmp/sb.json; echo
+    rm -rf workclone-site
+    write_result site-bootstrap /tmp/sb.json
+    ;;
+
   cli)
     # generic hostless CLI runner (site ops, help, etc.) — BismiLLAH.
     # CLI_ARGS arrives via workflow input; output is saved to results/.
