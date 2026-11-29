@@ -1,0 +1,2 @@
+{ "ts":"20261129-002012", "op":"api-call", "app":"", "result": 
+{"message":"Cannot DELETE /v1/projects/6b0a17849aebe4355eb5f3cf/apps/6b0b618d68c9918b13804543","error":"Not Found","statusCode":404} }
