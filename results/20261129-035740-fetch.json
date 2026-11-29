@@ -1,0 +1,4 @@
+{ "ts":"20261129-035740", "op":"fetch", "app":"", "result": 
+{"error":{"code":"DATA_PLANE_DISABLED","message":"data plane not configured (missing lightbase env)","requestId":"rmx1b68ukRvVEasuY"}}
+@@HTTP:503 size:134@@
+ }
