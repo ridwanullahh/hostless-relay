@@ -1,0 +1,2 @@
+{ "ts":"20261215-214651", "op":"lb-call", "app":"", "result": 
+{"error":{"code":"AI_ROUTE_FAILED","message":"AI routing failed: unknown provider/model: chat","requestId":"rmxp8cm087IO4950a"}} }
