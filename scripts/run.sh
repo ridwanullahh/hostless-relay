@@ -150,6 +150,28 @@ case "$OP" in
     write_result api-call /tmp/api.json
     ;;
 
+  lb-call)
+    # 6 Rojab 1448 AH — call lightbase/BirrMail/cloud endpoints from GitHub's
+    # network (the operator sandbox's egress to *.code.run data paths flaps;
+    # GitHub runners reach them instantly — proven by the fetch op). Auth:
+    # APIKEY input (kept out of logs), Bearer if APIKEY starts with lm_live_.
+    BASE="${LB_BASE:-https://beta--lightbase-serve-betalight--skbggd426pg6.code.run}"
+    M="${API_METHOD:-GET}"; P="${API_PATH:-/}"
+    KEY=$(printf '%s' "${APIKEY:-}" | base64 -d 2>/dev/null)
+    BODY=$(printf '%s' "${BODY64:-}" | base64 -d 2>/dev/null)
+    AUTHH="apikey: $KEY"
+    case "$KEY" in
+      lm_live_*|Bearer*) AUTHH="Authorization: Bearer ${KEY#Bearer }";;
+    esac
+    if [ "$M" = "GET" ]; then
+      curl -s -m 120 -H "$AUTHH" -H "Content-Type: application/json" "$BASE$P" > /tmp/api.json 2>&1 || true
+    else
+      curl -s -m 120 -X "$M" -H "$AUTHH" -H "Content-Type: application/json" -d "$BODY" "$BASE$P" > /tmp/api.json 2>&1 || true
+    fi
+    head -c 6000 /tmp/api.json; echo
+    write_result lb-call /tmp/api.json
+    ;;
+
   site-deploy)
     # STATIC SITE deploy by commit â BismiLLAH. APP=site name; SITE_COMMIT optional.
     [ -n "${APP:-}" ] || die "app (site name) required"

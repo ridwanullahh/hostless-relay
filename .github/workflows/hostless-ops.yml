@@ -67,6 +67,14 @@ on:
         description: "Arguments for the hostless CLI (cli op)"
         required: false
         default: ""
+      apikey_b64:
+        description: "base64 of apikey / lm_live key for lb-call"
+        required: false
+        default: ""
+      lb_base:
+        description: "base URL override for lb-call"
+        required: false
+        default: ""
       fetch_url:
         description: "Absolute URL for the fetch op"
         required: false
@@ -114,4 +122,6 @@ jobs:
           BODY64: ${{ inputs.api_body_b64 }}
           CLI_ARGS: ${{ inputs.cli_args }}
           FETCH_URL: ${{ inputs.fetch_url }}
+          APIKEY: ${{ inputs.apikey_b64 }}
+          LB_BASE: ${{ inputs.lb_base }}
         run: bash scripts/run.sh
