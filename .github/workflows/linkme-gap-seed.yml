@@ -1,0 +1,37 @@
+name: linkme-gap-seed
+on:
+  workflow_dispatch:
+    inputs:
+      key_b64:
+        description: "base64 of the linkme-beta lightbase api key"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linkme-seed
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the gap-seeder (paced, dedupe-by-id safe)
+        env:
+          LB_KEY: ${{ inputs.key_b64 }}
+        run: |
+          set -e
+          KEY=$(printf '%s' "$LB_KEY" | base64 -d 2>/dev/null)
+          echo "::add-mask::$KEY"
+          EXPORT_PATH=$PWD/ops/linkme/lightbase-linkme-beta-export.json.gz \
+          LB_BASE=https://beta--lightbase-serve-betalight--skbggd426pg6.code.run \
+          LB_PROJECT=linkme-beta \
+          python3 ops/linkme/seed.py "$KEY" 2>&1 | tee ops/linkme/seed-run.log
+      - name: Commit results
+        run: |
+          git config user.email "alpharidwanullah@gmail.com"; git config user.name "Bismillah relay"
+          git add ops/linkme/seed-run.log; git commit -m "Bismillah — linkme gap-seed run (6 Rojab 1448 AH)" || true
+          git pull --rebase -q || true; git push || true
