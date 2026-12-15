@@ -1,0 +1,61 @@
+name: birrmail-fresh12
+on:
+  workflow_dispatch:
+    inputs:
+      keys_b64:
+        description: "base64 of gzip+base64 JSON {slug: {key}}"
+        required: true
+      tag:
+        description: "subject tag"
+        required: false
+        default: "6RJ1448"
+      to_addr:
+        description: "recipient"
+        required: false
+        default: "birrmails@gmail.com"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: birrmail-send
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Send 12 platform mails via fleet BirrMail txn API
+        env:
+          KEYS_B64: ${{ inputs.keys_b64 }}
+          TAG: ${{ inputs.tag }}
+          TO: ${{ inputs.to_addr }}
+        run: |
+          set -e
+          mkdir -p results
+          # keys payload: gzip+base64 JSON {slug: {key}}
+          printf '%s' "$KEYS_B64" | base64 -d | gunzip > /tmp/keys.json
+          echo "::add-mask::$(jq -r '.[].key' /tmp/keys.json | tr '\n' ' ')"
+          BASE="https://r1--birrserver-beta-r1--tjf5y79ymy6s.code.run"
+          SUMMARY="results/send-$(date +%Y%m%d-%H%M%S).json"
+          echo "{" > "$SUMMARY"; FIRST=1
+          for SLUG in $(jq -r 'keys[]' /tmp/keys.json | sort); do
+            KEY=$(jq -r --arg s "$SLUG" '.[$s].key' /tmp/keys.json)
+            ADDR="$SLUG@albir.top"; [ "$SLUG" = "birrmail" ] && ADDR="birrmail@albir.top"
+            BODY=$(jq -n --arg f "$SLUG <$ADDR>" --arg t "$TO" --arg s "[$SLUG] fresh-keys delivery battle — $TAG" \
+              '{from:$f, to:[$t], subject:$s,
+                text:("Bismillah — real delivery battle from " + $f + " via BirrMails, 6 Rojab 1448 AH."),
+                html:("<p>Bismillah — real end-to-end delivery from the <b>" + $f + "</b> platform mailbox via BirrMails, 6 Rojab 1448 AH.</p>")}')
+            HTTP=$(curl -s -m 90 -o /tmp/resp.json -w "%{http_code}" -X POST \
+              -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+              -d "$BODY" "$BASE/birrmail/api/v1/emails" || echo "000")
+            RESP=$(head -c 300 /tmp/resp.json 2>/dev/null || echo '{}')
+            [ $FIRST -eq 0 ] && echo "," >> "$SUMMARY"; FIRST=0
+            jq -n --arg s "$SLUG" --arg h "$HTTP" --argjson r "${RESP:-{\}}" '$s | {slug:., http:$h, resp:$r}' >> "$SUMMARY"
+            echo "$SLUG -> $HTTP"
+          done
+          echo "]" >> "$SUMMARY"
+          git config user.email "alpharidwanullah@gmail.com"; git config user.name "Bismillah relay"
+          git add results; git commit -m "Bismillah — fresh12 send results (6 Rojab 1448 AH)" || true
+          git push || true
