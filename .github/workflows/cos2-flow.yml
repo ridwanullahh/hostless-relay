@@ -1,0 +1,49 @@
+name: cos2-flow
+
+on:
+  workflow_dispatch:
+    inputs:
+      flow:
+        description: "census | ensure-buckets | repair | call"
+        required: true
+        default: "census"
+      base_b64:
+        description: "base64 of the COS2 base URL"
+        required: false
+        default: ""
+      user_b64:
+        description: "base64 of the admin user"
+        required: false
+        default: ""
+      pass_b64:
+        description: "base64 of the admin password"
+        required: false
+        default: ""
+      payload_b64:
+        description: "base64 JSON payload"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cos2-flow
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout relay
+        uses: actions/checkout@v4
+      - name: Run COS2 flow
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          COS2_FLOW: ${{ inputs.flow }}
+          COS2_BASE: ${{ inputs.base_b64 }}
+          COS2_USER: ${{ inputs.user_b64 }}
+          COS2_PASS: ${{ inputs.pass_b64 }}
+          COS2_PAYLOAD: ${{ inputs.payload_b64 }}
+        run: python3 ops/cos2-flow.py
