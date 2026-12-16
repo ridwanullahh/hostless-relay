@@ -1,0 +1,42 @@
+{ "ts":"20261216-102302", "op":"cli", "app":"", "result": 
+NAME                                VALUE     REVIEW APPS
+BIRR_BOOTSTRAP_ADMIN_KEY            (hidden)  none
+BIRRPUBSLAB_LIGHTBASE_API_KEY       (hidden)  none
+BIRRPUBSLAB_LIGHTBASE_BASE_URL      (hidden)  none
+BIRRPUBSLAB_LIGHTBASE_PROJECT_ID    (hidden)  none
+BIRRQUOTES_LIGHTBASE_API_KEY        (hidden)  none
+BIRRQUOTES_LIGHTBASE_BASE_URL       (hidden)  none
+BIRRQUOTES_LIGHTBASE_PROJECT_ID     (hidden)  none
+BIRRRECHARGE_LIGHTBASE_API_KEY      (hidden)  none
+BIRRRECHARGE_LIGHTBASE_BASE_URL     (hidden)  none
+BIRRRECHARGE_LIGHTBASE_PROJECT_ID   (hidden)  none
+BIRRSTACK_ENVS_APPLIED              (hidden)  none
+BIRRTEACHERS_LIGHTBASE_API_KEY      (hidden)  none
+BIRRTEACHERS_LIGHTBASE_BASE_URL     (hidden)  none
+BIRRTEACHERS_LIGHTBASE_PROJECT_ID   (hidden)  none
+BIRRVIDEOGEN_LIGHTBASE_API_KEY      (hidden)  none
+BIRRVIDEOGEN_LIGHTBASE_BASE_URL     (hidden)  none
+BIRRVIDEOGEN_LIGHTBASE_PROJECT_ID   (hidden)  none
+FLEET_CORS_ORIGINS                  (hidden)  none
+FLEET_JOB_CONCURRENCY               (hidden)  none
+FLEET_LIGHTBASE_BASE_URL            (hidden)  none
+FLEET_LOG_TRANSPORT                 (hidden)  none
+FLEET_MAX_WS                        (hidden)  none
+FLEET_PLATFORM_ADMIN_EMAILS         (hidden)  none
+GOPOINT_LIGHTBASE_API_KEY           (hidden)  none
+GOPOINT_LIGHTBASE_BASE_URL          (hidden)  none
+GOPOINT_LIGHTBASE_PROJECT_ID        (hidden)  none
+KAATIBAI_LIGHTBASE_API_KEY          (hidden)  none
+KAATIBAI_LIGHTBASE_BASE_URL         (hidden)  none
+KAATIBAI_LIGHTBASE_PROJECT_ID       (hidden)  none
+LUGHOH_LIGHTBASE_API_KEY            (hidden)  none
+LUGHOH_LIGHTBASE_BASE_URL           (hidden)  none
+LUGHOH_LIGHTBASE_PROJECT_ID         (hidden)  none
+PROLEARNING_LIGHTBASE_API_KEY       (hidden)  none
+PROLEARNING_LIGHTBASE_BASE_URL      (hidden)  none
+PROLEARNING_LIGHTBASE_PROJECT_ID    (hidden)  none
+SCHOOLCONNECT_LIGHTBASE_API_KEY     (hidden)  none
+SCHOOLCONNECT_LIGHTBASE_BASE_URL    (hidden)  none
+SCHOOLCONNECT_LIGHTBASE_PROJECT_ID  (hidden)  none
+Values are hidden. Pass --reveal to show them (needs an API key with the secrets:read scope).
+ }
