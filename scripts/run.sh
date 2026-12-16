@@ -121,50 +121,62 @@ case "$OP" in
     # DEPLOY WITH FULL FEEDBACK (owner directive, 7 Rojab 1448 AH): never leave a
     # dispatch blind — poll the app info to a TERMINAL build state and dump the
     # runtime/build logs into the result JSON, so a <1min build failure is SEEN.
-    mask_env_payload
+    # DEPLOY FROM GIT COMMIT with streamed build logs captured to disk
     clone_repo
     cd workclone
     SHA=$(git rev-parse HEAD); say "deploying ${REPO}@${SHA} to $APP"
-    hostless deploy --wait --app "$APP" --project "$PROJECT" 2>&1 | tail -40 || true
+    hostless deploy --wait --json --app "$APP" --project "$PROJECT" --timeout 900 > /tmp/dep.out 2>&1 || true
+    tail -12 /tmp/dep.out || true
+    # the deployment id from the output drives the log fetch below
+    DEPID=$(grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' /tmp/dep.out | head -1 | sed 's/.*: *"//;s/"$//')
     cd ..
-    # poll to terminal state (max ~8 min); terminal = status not building/pending
-    terminal=""
-    for i in $(seq 1 32); do
-      sleep 15
-      hostless info app "$APP" --project "$PROJECT" --json > /tmp/ri.json 2>/dev/null || true
-      ST=$(python3 - <<'PY'
-import json
-try:
-    d=json.load(open('/tmp/ri.json'))
-    a=d.get('app') or d
-    print(str(a.get('status') or a.get('deploymentStatus') or a.get('state') or ''))
-except Exception:
-    print('')
-PY
-)
-      say "poll#$i status=$ST"
-      case "$ST" in
-        *build*|*pending*|*queu*|*deploy*|"") ;; # keep waiting
-        *) terminal="$ST"; break;;
-      esac
-    done
-    # logs are the evidence either way
-    hostless logs --app "$APP" --project "$PROJECT" > /tmp/rlogs.txt 2>&1 || true
+    [ -n "$DEPID" ] && { sleep 10; hostless deploy logs "$DEPID" --project "$PROJECT" > /tmp/rlogs.txt 2>&1 || true; }
     python3 - <<'PY'
-import json, datetime
+import json, datetime, os
 out={"ts": datetime.datetime.utcnow().strftime('%Y%m%d-%H%M%S'), "op":"deploy",
-     "app": __import__('os').environ.get('APP',''), "repo": __import__('os').environ.get('REPO',''),
-     "terminal_status": __import__('os').environ.get('TERMINAL','')}
+     "app": os.environ.get('APP',''), "repo": os.environ.get('REPO',''), "deployment_id": os.environ.get('DEPID','')}
+try: out["deploy_output"]=open('/tmp/dep.out').read()[-5000:]
+except Exception: pass
+try:
+    logs=open('/tmp/rlogs.txt').read()
+    out["build_log_tail"]=logs[-5000:]
+    out["build_log_head"]=logs[:1500]
+except Exception: pass
 try:
     d=json.load(open('/tmp/ri.json'))
     out["app_info"]=(d.get('app') or d)
 except Exception: pass
-try:
-    out["logs_tail"]=open('/tmp/rlogs.txt').read()[-4000:]
-except Exception: pass
 json.dump(out, open('/tmp/res.json','w'), indent=1)
 PY
-    TERMINAL="$terminal" write_result deploy /tmp/res.json
+    DEPID="$DEPID" write_result deploy /tmp/res.json
+    ;;
+
+  deploy-logs)
+    # print the build log of the app's last deployment (feedback for failed builds)
+    say "fetching last deployment + build log for $APP"
+    hostless info app "$APP" --project "$PROJECT" --json > /tmp/ri.json 2>/dev/null || true
+    python3 - <<'PY'
+import json
+d=json.load(open('/tmp/ri.json'))
+a=d.get('app') or d
+dep=(a.get('lastDeployment') or a.get('deployment') or {})
+print(json.dumps({"id": dep.get('id') or dep.get('deploymentId'), "status": dep.get('status') or a.get('status'), "keys": list(dep)[:12]}))
+PY
+    DEPID=$(python3 -c "
+import json
+d=json.load(open('/tmp/ri.json'))
+a=d.get('app') or d
+dep=(a.get('lastDeployment') or a.get('deployment') or {})
+print(dep.get('id') or dep.get('deploymentId') or '')")
+    if [ -n "$DEPID" ]; then
+      hostless deploy logs "$DEPID" --project "$PROJECT" > /tmp/rlogs.txt 2>&1 || true
+      hostless deploy status "$DEPID" --project "$PROJECT" > /tmp/dstat.txt 2>&1 || true
+    fi
+    {
+      echo "--- deploy status ---"; cat /tmp/dstat.txt 2>/dev/null | head -c 1500
+      echo; echo "--- build log ---"; cat /tmp/rlogs.txt 2>/dev/null | head -c 6000
+    } > /tmp/res.json
+    write_result deploy-logs /tmp/res.json
     ;;
 
   info)
