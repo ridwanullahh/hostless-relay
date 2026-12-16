@@ -125,7 +125,10 @@ case "$OP" in
     clone_repo
     cd workclone
     SHA=$(git rev-parse HEAD); say "deploying ${REPO}@${SHA} to $APP"
-    hostless deploy --wait --json --app "$APP" --project "$PROJECT" --timeout 900 > /tmp/dep.out 2>&1 || true
+    # from-directory mode: uploads the clone and builds NOW (the GitHub forge
+    # webhook is absent on these apps — forgeWebhookId null — so git pushes
+    # never trigger builds; from-directory is the reliable trigger).
+    hostless deploy --wait --from-directory . --app "$APP" --project "$PROJECT" --timeout 900 > /tmp/dep.out 2>&1 || true
     tail -12 /tmp/dep.out || true
     # the deployment id from the output drives the log fetch below
     DEPID=$(grep -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' /tmp/dep.out | head -1 | sed 's/.*: *"//;s/"$//')
