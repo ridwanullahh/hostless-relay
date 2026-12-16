@@ -1,0 +1,2 @@
+{ "ts":"20261216-124237", "op":"api-call", "app":"", "result": 
+{"message":["buildSystem must be one of the following values: auto, docker"],"error":"Bad Request","statusCode":400} }
