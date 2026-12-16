@@ -1,0 +1,9 @@
+
+# BismiLLAH: the working files never belong in git (the credentials live in scripts/creds, the deliverables in download/ — the tree carries neither)
+scripts/creds/
+scripts/*.py
+scripts/*.sh
+download/
+results/
+upload/
+skills/
