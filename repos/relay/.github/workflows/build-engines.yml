@@ -1,0 +1,29 @@
+name: Build the platform engines (both repos)
+# BismiLLAH Ar-Rahman Ar-Raheem. 7 Rojab 1448 AH — builds the Birr COS2 and
+# Lightbase Betalight release binaries from the standalone repos and uploads
+# them as artifacts, so the platform Dockerfiles can ship the engines without
+# needing the submodule clone at build time.
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Checkout the engine repos
+        run: |
+          git clone --depth 1 "https://x-access-token:${{ secrets.GH_PAT }}@github.com/ridwanullahh/Birr-COS2-Beta" birrcos2
+          git clone --depth 1 "https://x-access-token:${{ secrets.GH_PAT }}@github.com/ridwanullahh/Lightbase-Betalight1" lightbase
+      - name: Build both engines
+        run: |
+          cargo build --release --manifest-path birrcos2/Cargo.toml
+          cargo build --release --manifest-path lightbase/Cargo.toml
+          mkdir -p out
+          cp birrcos2/target/release/birr-cos2 out/
+          cp lightbase/target/release/lightbase out/
+          ls -la out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-binaries
+          path: out/
