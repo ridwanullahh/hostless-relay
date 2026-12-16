@@ -1,0 +1,318 @@
+{ "ts":"20261216-121451", "op":"info", "app":"birrcos2-hostless", "result": 
+{
+  "deploymentSettingsRevision": 8,
+  "pendingDeployment": true,
+  "pendingSettingsFields": [
+    "environmentVariables"
+  ],
+  "pendingBuild": true,
+  "resourceSettingsRevision": 8,
+  "resourceSettingsManagedPaths": [],
+  "name": "birrcos2-hostless",
+  "gitPlatform": "Github",
+  "gitRepo": "ridwanullahh/Birr-COS2-Beta",
+  "gitBranch": "main",
+  "containerPort": 8000,
+  "dockerFilePath": "Dockerfile",
+  "buildSystem": "auto",
+  "status": "SLEEPING",
+  "environmentSecretRef": {
+    "namespace": "hostless-env-secrets",
+    "name": "hl-env-app-651a43f7c68cc36f-27ce5def0540309f",
+    "revisionId": "6b22670c27ce5def0540309f"
+  },
+  "secretGroupBindings": [],
+  "secretGroupRevision": 1,
+  "environmentVariableMetadata": [
+    {
+      "name": "BIRCOS2_LIGHTBASE_BASE_URL",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRCOS2_LIGHTBASE_KEYS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_ADMIN_PASSWORD",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_ADMIN_SESSION_TTL_MINS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_ADMIN_USER",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_BOOTSTRAP_BOTS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_BOOTSTRAP_BUCKET",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_BOOTSTRAP_SERVER",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_BOOTSTRAP_SERVERS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_DATA_DIR",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_DISCORD_API_BASE",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_DISCORD_BOT_RPS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_DISCORD_CDN_BASE",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_DISCORD_CHUNK_BYTES",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_DISCORD_UPLOAD_CONCURRENCY",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_DRAIN_MS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_LOG_LEVEL",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_MAX_KEYS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_MAX_OBJECT_BYTES",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_META_KEEP",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_META_PUBLISH_SECS",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_METRICS_PUBLIC",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRCOS2_PORT",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T15:12:51.021Z"
+    },
+    {
+      "name": "BIRRCOS2_VHOST_DOMAIN",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:52.469Z"
+    },
+    {
+      "name": "BIRRSTACK_ENVS_APPLIED",
+      "sensitive": true,
+      "scopes": [
+        "runtime",
+        "build"
+      ],
+      "addedAt": "2026-12-15T14:53:57.808Z"
+    }
+  ],
+  "writeOnlyEnvironmentVariables": [],
+  "reviewAppSharedEnvironmentVariables": [],
+  "reviewAppSharedBuildArguments": [],
+  "environmentSecretMigration": {
+    "status": "synced",
+    "lastAttemptAt": "2026-12-16T10:25:16.219Z"
+  },
+  "owner": "6b09fb01e2c7f62ca65387fc",
+  "webProcess": {
+    "minCpu": 0.01,
+    "maxCpu": 0.1,
+    "minMemory": 128,
+    "maxMemory": 256,
+    "minReplicas": 1,
+    "maxReplicas": 1
+  },
+  "workerProcesses": [],
+  "customDomains": [],
+  "buildMemoryInMbs": 256,
+  "buildCpu": 0.01,
+  "buildMaxCpu": 1,
+  "buildMaxMemoryInMbs": 4096,
+  "collaborators": [
+    {
+      "email": "alpharidwanullah@gmail.com",
+      "status": "owner",
+      "role": "owner"
+    }
+  ],
+  "tier": "FREE",
+  "hostlessFilePath": "hostless.yaml",
+  "workingDirectory": "/",
+  "scaledDown": false,
+  "scaledDownByOverdue": false,
+  "scaledDownBySpendLimit": false,
+  "deleted": false,
+  "autoDeployOnPush": true,
+  "deletionCleanupAttempt": 0,
+  "deletionCleanupEnqueueAttempt": 0,
+  "projectId": "6b0a17849aebe4355eb5f3cf",
+  "projectTransferHistory": [],
+  "reviewAppConfig": {
+    "enabled": false,
+    "ttlDays": 1
+  },
+  "isReviewApp": false,
+  "gitlabWebhookVerified": false,
+  "bitbucketWebhookVerified": false,
+  "linkedDatabases": [],
+  "tracing": {
+    "enabled": false,
+    "samplingRatio": 0.1
+  },
+  "deletionCleanupUncertainAttempts": [],
+  "createdAt": "2026-12-15T14:46:27.358Z",
+  "updatedAt": "2026-12-16T12:08:04.337Z",
+  "trafficEnrollmentRevision": 3,
+  "forgeWebhookId": null,
+  "pausedBySpendLimit": false,
+  "pausedByHostless": false,
+  "buildsOnPush": true,
+  "url": "https://birrcos2-hostless.hostless.app",
+  "resourceRestriction": null,
+  "id": "6b2152bf651a43f7c68cc36f"
+}
+ }
