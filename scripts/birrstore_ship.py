@@ -63,3 +63,7 @@ put = {
 s2, r2 = call('PUT', f'/baas/v1/project/{PROJECT}/appsail/{APP}', data=json.dumps(put).encode(),
               headers={'Content-Type': 'application/json'}, raw=True)
 print('env PUT:', s2, str(r2)[:400])
+if s2 in (400, 405) and 'METHOD' in str(r2).upper():
+    s2, r2 = call('POST', f'/baas/v1/project/{PROJECT}/appsail/{APP}', data=json.dumps(put).encode(),
+                  headers={'Content-Type': 'application/json'}, raw=True)
+    print('env POST retry:', s2, str(r2)[:400])
