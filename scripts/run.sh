@@ -118,17 +118,53 @@ case "$OP" in
     ;;
 
   deploy)
+    # DEPLOY WITH FULL FEEDBACK (owner directive, 7 Rojab 1448 AH): never leave a
+    # dispatch blind — poll the app info to a TERMINAL build state and dump the
+    # runtime/build logs into the result JSON, so a <1min build failure is SEEN.
     mask_env_payload
     clone_repo
     cd workclone
     SHA=$(git rev-parse HEAD); say "deploying ${REPO}@${SHA} to $APP"
-    if hostless deploy --wait --app "$APP" --project "$PROJECT" 2>&1 | tail -60; then
-      echo "### deploy ok $APP @ $SHA" >> "$SUM"
-    else
-      echo "### deploy FAILED $APP @ $SHA" >> "$SUM"
-    fi
-    hostless info app "$APP" --project "$PROJECT" --json > /tmp/ri.json 2>/dev/null || true
-    cd ..; write_result deploy /tmp/ri.json
+    hostless deploy --wait --app "$APP" --project "$PROJECT" 2>&1 | tail -40 || true
+    cd ..
+    # poll to terminal state (max ~8 min); terminal = status not building/pending
+    terminal=""
+    for i in $(seq 1 32); do
+      sleep 15
+      hostless info app "$APP" --project "$PROJECT" --json > /tmp/ri.json 2>/dev/null || true
+      ST=$(python3 - <<'PY'
+import json
+try:
+    d=json.load(open('/tmp/ri.json'))
+    a=d.get('app') or d
+    print(str(a.get('status') or a.get('deploymentStatus') or a.get('state') or ''))
+except Exception:
+    print('')
+PY
+)
+      say "poll#$i status=$ST"
+      case "$ST" in
+        *build*|*pending*|*queu*|*deploy*|"") ;; # keep waiting
+        *) terminal="$ST"; break;;
+      esac
+    done
+    # logs are the evidence either way
+    hostless logs --app "$APP" --project "$PROJECT" > /tmp/rlogs.txt 2>&1 || true
+    python3 - <<'PY'
+import json, datetime
+out={"ts": datetime.datetime.utcnow().strftime('%Y%m%d-%H%M%S'), "op":"deploy",
+     "app": __import__('os').environ.get('APP',''), "repo": __import__('os').environ.get('REPO',''),
+     "terminal_status": __import__('os').environ.get('TERMINAL','')}
+try:
+    d=json.load(open('/tmp/ri.json'))
+    out["app_info"]=(d.get('app') or d)
+except Exception: pass
+try:
+    out["logs_tail"]=open('/tmp/rlogs.txt').read()[-4000:]
+except Exception: pass
+json.dump(out, open('/tmp/res.json','w'), indent=1)
+PY
+    TERMINAL="$terminal" write_result deploy /tmp/res.json
     ;;
 
   info)
