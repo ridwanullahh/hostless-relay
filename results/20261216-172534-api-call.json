@@ -1,0 +1,2 @@
+{ "ts":"20261216-172534", "op":"api-call", "app":"", "result": 
+{"message":["property variables should not exist"],"error":"Bad Request","statusCode":400} }
