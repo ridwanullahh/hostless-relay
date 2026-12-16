@@ -45,12 +45,29 @@ jobs:
             -H "Authorization: Bearer $AT" \
             -H "Accept: application/vnd.catalyst.v2+json" \
             -F "file=@/tmp/ship/app.tgz" \
-            "https://api.catalyst.zoho.com/baas/v1/project/${CATALYST_PROJECT}/deployps/aggregate/app/${CATALYST_APP}/deploy")
+            "https://api.catalyst.zoho.com/baas/v1/project/${CATALYST_PROJECT}/appsail/${CATALYST_APP}/deploy")
           echo "$RES" | head -c 700
-          ENV=$(curl -s -m 60 -X PUT \
+          # BismiLLAH: the env PUT uses the SAME full-configuration shape the
+          # working appsail_env_set.py used (GET config → merge → PUT whole).
+          DET=$(curl -s -m 60 -H "Authorization: Bearer $AT" -H "Accept: application/vnd.catalyst.v2+json" \
+            "https://api.catalyst.zoho.com/baas/v1/project/${CATALYST_PROJECT}/appsail/${CATALYST_APP}")
+          NAME=$(echo "$DET" | python3 -c "import json,sys; d=json.load(sys.stdin).get('data',{}); print(d.get('name'))")
+          MEM=$(echo "$DET" | python3 -c "import json,sys; d=json.load(sys.stdin).get('data',{}); print(d.get('memory'))")
+          PORT=$(echo "$DET" | python3 -c "import json,sys; d=json.load(sys.stdin).get('data',{}).get('configuration',{}); print(d.get('port'))")
+          DISK=$(echo "$DET" | python3 -c "import json,sys; d=json.load(sys.stdin).get('data',{}).get('configuration',{}); print(d.get('disk'))")
+          CMD=$(echo "$DET" | python3 -c "import json,sys; d=json.load(sys.stdin).get('data',{}).get('configuration',{}); print(d.get('startup_command'))")
+          CUR=$(echo "$DET" | python3 -c "import json,sys; d=json.load(sys.stdin).get('data',{}).get('configuration',{}).get('environment',{}).get('variables') or {}; print(json.dumps(d))")
+          MERGED=$(echo "$CUR" | python3 -c "
+import json,sys
+env=json.load(sys.stdin)
+env.update({'INTERNAL_LIGHTBASE_S3_ENDPOINT':'https://birrcos2-hostless.hostless.app','INTERNAL_LIGHTBASE_S3_PREFIX':'lightbase-internal','INTERNAL_LIGHTBASE_ADMIN_PASSWORD':'Laailaaha-illa-ALLAH','INTERNAL_COS2_ADMIN_PASSWORD':'Laailaaha-illa-ALLAH'})
+print(json.dumps(env))")
+          ENV=$(curl -s -m 120 -X PUT \
             -H "Authorization: Bearer $AT" \
             -H "Content-Type: application/json" \
             -H "Accept: application/vnd.catalyst.v2+json" \
-            -d '{"environment_info":{"variables":{"INTERNAL_LIGHTBASE_S3_ENDPOINT":"https://birrcos2-hostless.hostless.app","INTERNAL_LIGHTBASE_S3_PREFIX":"lightbase-internal","INTERNAL_LIGHTBASE_ADMIN_PASSWORD":"Laailaaha-illa-ALLAH","INTERNAL_COS2_ADMIN_PASSWORD":"Laailaaha-illa-ALLAH"}}}' \
-            "https://api.catalyst.zoho.com/baas/v1/project/${CATALYST_PROJECT}/env/variables/app/${CATALYST_APP}")
-          echo "$ENV" | head -c 300
+            -d "$(python3 -c "
+import json,sys
+print(json.dumps({'name': sys.argv[1] != 'None' and sys.argv[1] or 'birrstore', 'memory': int(sys.argv[2] or 256), 'configuration': {'startup_command': None if sys.argv[3]=='None' else sys.argv[3], 'port': int(sys.argv[4] or 8080), 'disk': int(sys.argv[5] or 20), 'environment': {'variables': json.loads(sys.argv[6])}}}))" "$NAME" "$MEM" "$CMD" "$PORT" "$DISK" "$MERGED")" \
+            "https://api.catalyst.zoho.com/baas/v1/project/${CATALYST_PROJECT}/appsail/${CATALYST_APP}")
+          echo "$ENV" | head -c 400
