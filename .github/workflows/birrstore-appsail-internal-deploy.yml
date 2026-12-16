@@ -1,0 +1,56 @@
+name: BirrStore AppSail deploy (internal engines)
+# BismiLLAH Ar-Rahman Ar-Raheem. 7 Rojab 1448 AH.
+# Builds BirrStore's OWN Birr COS2 + Lightbase Betalight engines from its
+# vendor/ submodules and ships the full deployment (platform + engines + gate)
+# to the dedicated Zoho Catalyst AppSail instance — one service, all three.
+# Runs on this PUBLIC relay repo so Actions minutes never block the deploy;
+# both tokens ride as repo secrets here (never in git, never harvested local).
+on:
+  workflow_dispatch:
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ridwanullahh/BirrStore-Beta
+          token: ${{ secrets.GH_PAT }}
+          submodules: recursive
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the internal engines
+        run: |
+          cargo build --release --manifest-path vendor/birrcos2/Cargo.toml
+          cargo build --release --manifest-path vendor/lightbase/Cargo.toml
+          mkdir -p vendor/birrcos2/bin vendor/lightbase/bin
+          cp vendor/birrcos2/target/release/birr-cos2 vendor/birrcos2/bin/
+          cp vendor/lightbase/target/release/lightbase vendor/lightbase/bin/
+      - name: Build the platform
+        run: |
+          npm install --include=dev --no-audit --no-fund
+          npm run build
+      - name: Ship to Catalyst AppSail
+        env:
+          ZCATALYST_TOKEN: ${{ secrets.ZCATALYST_TOKEN }}
+          CATALYST_PROJECT: "104163000000026001"
+          CATALYST_APP: "104163000000020643"
+        run: |
+          set -e
+          mkdir -p /tmp/ship
+          tar -czf /tmp/ship/app.tgz --exclude=.git --exclude=node_modules --exclude=.github .
+          AT="$ZCATALYST_TOKEN"
+          RES=$(curl -s -m 300 -X POST \
+            -H "Authorization: Bearer $AT" \
+            -H "Accept: application/vnd.catalyst.v2+json" \
+            -F "file=@/tmp/ship/app.tgz" \
+            "https://api.catalyst.zoho.com/baas/v1/project/${CATALYST_PROJECT}/deployps/aggregate/app/${CATALYST_APP}/deploy")
+          echo "$RES" | head -c 700
+          ENV=$(curl -s -m 60 -X PUT \
+            -H "Authorization: Bearer $AT" \
+            -H "Content-Type: application/json" \
+            -H "Accept: application/vnd.catalyst.v2+json" \
+            -d '{"environment_info":{"variables":{"INTERNAL_LIGHTBASE_S3_ENDPOINT":"https://birrcos2-hostless.hostless.app","INTERNAL_LIGHTBASE_S3_PREFIX":"lightbase-internal","INTERNAL_LIGHTBASE_ADMIN_PASSWORD":"Laailaaha-illa-ALLAH","INTERNAL_COS2_ADMIN_PASSWORD":"Laailaaha-illa-ALLAH"}}}' \
+            "https://api.catalyst.zoho.com/baas/v1/project/${CATALYST_PROJECT}/env/variables/app/${CATALYST_APP}")
+          echo "$ENV" | head -c 300
