@@ -56,6 +56,10 @@ clone_repo() {
   [ -n "${GH_PAT:-}" ] || die "GH_PAT secret missing"
   rm -rf workclone
   git clone --depth 1 --branch "${BRANCH:-main}" "https://x-access-token:${GH_PAT}@github.com/${REPO}.git" workclone || die "clone failed: $REPO@$BRANCH"
+  # BismiLLAH (7 Rojab 1448 AH): the vendor/ engine submodules (Birr COS2 +
+  # Lightbase) ride along with any repo that declares them — the internal
+  # services builds need their sources in the upload tarball.
+  (cd workclone && git submodule update --init --recursive 2>/dev/null || true)
   git -C workclone remote set-url origin "https://github.com/${REPO}.git"
 }
 
