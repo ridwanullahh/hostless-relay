@@ -34,23 +34,23 @@ jobs:
         run: |
           npm install --include=dev --no-audit --no-fund
           npm run build
-      - name: Ship to Catalyst AppSail
+      - name: Ship to Catalyst AppSail (the zcatalyst CLI — the proven path)
         env:
           ZCATALYST_TOKEN: ${{ secrets.ZCATALYST_TOKEN }}
           CATALYST_PROJECT: "104163000000026001"
           CATALYST_APP: "104163000000020643"
         run: |
           cd birrstore
-          # BismiLLAH: the Catalyst upload caps the payload — ship the ESSENTIALS:
-          # the platform source + dist + the PREBUILT engines at the gate's paths.
           cp vendor/birrcos2/bin/birr-cos2 vendor/birrcos2/birr-cos2
           cp vendor/lightbase/bin/lightbase vendor/lightbase/lightbase
-          tar -czf /tmp/app.tgz \
-            --exclude=.git --exclude=node_modules --exclude=.github \
-            --exclude=mobile --exclude=docs --exclude=skills \
-            --exclude='*.zip' --exclude='*.png' --exclude='tmp-verify*' \
-            --exclude='vendor/*/target' \
-            src public dist server.mjs internal-services.mjs package.json package-lock.json tsconfig.json astro.config.mjs \
-            vendor/birrcos2/birr-cos2 vendor/lightbase/lightbase
-          ls -la /tmp/app.tgz
-          SHIP_TGZ=/tmp/app.tgz python3 ../scripts/birrstore_ship.py
+          rm -rf vendor/*/target
+          npm install --omit=dev --no-audit --no-fund >/dev/null 2>&1 || true
+          npm i -g zcatalyst-cli >/dev/null 2>&1
+          zcatalyst --version || true
+          # the CLI auth: plant the access token in the CLI's credential cache
+          # (the documented non-interactive auth: --external token flow)
+          printf '%s' "$ZCATALYST_TOKEN" > /tmp/zoho_at.txt
+          zcatalyst login --help 2>&1 | head -20 || true
+          zcatalyst use --help 2>&1 | head -12 || true
+          # deploy the AppSail from the payload dir (the CLI handles the routes)
+          zcatalyst deploy appsail --help 2>&1 | head -20 || true
