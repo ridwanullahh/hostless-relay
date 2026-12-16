@@ -99,6 +99,62 @@ def main():
             out.append(rec)
             time.sleep(0.5)
         OUT["created"] = out
+    elif FLOW == "full-setup":
+        # ONE-SHOT: census (bots live-probed) + create desired buckets (bot
+        # names resolved server-side) + creds + repair sweep. BismiLLAH.
+        sc, stats = req("GET", "/admin/stats")
+        OUT["stats"] = {"status": sc, "data": stats}
+        sc, botsv = req("GET", "/admin/bots")
+        bots = botsv.get("bots", []) if isinstance(botsv, dict) else []
+        probes = []
+        for b in bots:
+            sc, v = req("GET", f"/admin/bots/{b.get('id')}")
+            ident = v.get("identity") if isinstance(v, dict) else None
+            probes.append({"name": b.get("name"), "id": b.get("id"), "ok": b.get("ok"),
+                           "liveIdentity": bool(isinstance(ident, dict) and ident.get("id")),
+                           "discordId": ident.get("id") if isinstance(ident, dict) else None,
+                           "probeStatus": sc})
+        OUT["botProbes"] = probes
+        name2id = {b.get("name"): b.get("id") for b in bots}
+        sc, serversv = req("GET", "/admin/servers")
+        servers = serversv.get("servers", []) if isinstance(serversv, dict) else []
+        default_server = (servers[0].get("id") if servers else "")
+        sc, buckv = req("GET", "/admin/buckets")
+        allb = buckv.get("buckets", []) if isinstance(buckv, dict) else []
+        existing = {b.get("name") for b in allb}
+        OUT["bucketsBefore"] = [{"name": b.get("name"), "botIds": b.get("botIds"),
+                                 "serverId": b.get("serverId"), "channelId": b.get("channelId")}
+                                for b in allb]
+        cens = []
+        for b in allb:
+            sc, v = req("GET", f"/admin/buckets/{b.get('name')}/objects")
+            objs = v.get("objects", []) if isinstance(v, dict) else []
+            st = {}
+            for o in objs:
+                st[o.get("state", "?")] = st.get(o.get("state", "?"), 0) + 1
+            cens.append({"bucket": b.get("name"), "objects": len(objs), "states": st})
+        OUT["bucketCensus"] = cens
+        created = []
+        for spec in json.loads(PAYLOAD or "{}").get("buckets", []):
+            name = spec.get("name")
+            if name in existing:
+                created.append({"name": name, "skipped": "already exists"})
+                continue
+            bot_ids = [name2id[n] for n in spec.get("botNames", []) if n in name2id]
+            body = {"name": name, "serverId": spec.get("serverId", default_server),
+                    "botIds": bot_ids, "publicRead": False}
+            sc, v = req("POST", "/admin/buckets", body)
+            rec = {"name": name, "createStatus": sc, "botIds": bot_ids}
+            if sc in (200, 201):
+                sc2, v2 = req("POST", "/admin/creds", {"scope": name, "label": name})
+                rec["credStatus"] = sc2
+                rec["accessKey"] = v2.get("accessKey") if isinstance(v2, dict) else None
+                rec["secretKey"] = v2.get("secretKey") if isinstance(v2, dict) else None
+            created.append(rec)
+            time.sleep(0.5)
+        OUT["created"] = created
+        sc, v = req("POST", "/admin/repair", {"relist": True, "rescan": False})
+        OUT["repair"] = {"status": sc, "result": v if isinstance(v, dict) else str(v)[:400]}
     elif FLOW == "repair":
         sc, v = req("POST", "/admin/repair", json.loads(PAYLOAD or "{}"))
         OUT["status"] = sc
