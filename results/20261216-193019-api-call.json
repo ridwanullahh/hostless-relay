@@ -1,0 +1,2 @@
+{ "ts":"20261216-193019", "op":"api-call", "app":"", "result": 
+{"message":"Cannot PATCH /v1/projects/general1/services/birrserver-beta-r1","error":"Not Found","statusCode":404} }
