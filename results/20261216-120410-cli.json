@@ -1,0 +1,34 @@
+{ "ts":"20261216-120410", "op":"cli", "app":"", "result": 
+Usage: hostless deploy [options] [command]
+
+Trigger a new deployment from a git commit, or of an app from a local directory
+
+Options:
+  --wait                   stream build logs and wait for a terminal status
+  --commit <sha>           commit SHA to deploy (default: local HEAD if known)
+  --from-directory [path]  build and deploy an app from this directory once
+                           (default: the current directory), leaving out what
+                           .gitignore and .hostlessignore exclude; the next push
+                           deploys as usual
+  --include-secret-files   with --from-directory: upload files that look like
+                           secrets (.env, *.pem, *.key, SSH keys), which are
+                           refused by default
+  --timeout <seconds>      how long --wait may run (default 1800) (default:
+                           "1800")
+  -h, --help               display help for command
+
+Global Options:
+  -v, --version            output the version number
+  --project <id>           project id (or name); defaults to the linked project
+  --app <name>             target app
+  --site <name>            target static site
+  --worker <name>          target worker
+  --cron <name>            target cron job
+  --json                   print machine-readable JSON to stdout
+  -y, --yes                skip confirmation prompts
+
+Commands:
+  status <id>              Show the status of a deployment
+  logs <id>                Print the build log of a deployment
+  cancel <id>              Cancel an app deployment that has not finished
+ }
