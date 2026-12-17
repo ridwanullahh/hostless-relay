@@ -1,0 +1,53 @@
+name: Build the platform engines (both repos)
+# BismiLLAH Ar-Rahman Ar-Raheem. 7 Rojab 1448 AH — builds the Birr COS2 and
+# Lightbase Betalight release binaries from the standalone repos and uploads
+# them as artifacts, so the platform Dockerfiles can ship the engines without
+# needing the submodule clone at build time.
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Checkout the engine repos
+        run: |
+          git clone --depth 1 "https://x-access-token:${{ secrets.GH_PAT }}@github.com/ridwanullahh/Birr-COS2-Beta" birrcos2
+          git clone --depth 1 "https://x-access-token:${{ secrets.GH_PAT }}@github.com/ridwanullahh/Lightbase-Betalight1" lightbase
+      - name: Build both engines
+        run: |
+          cargo build --release --manifest-path birrcos2/Cargo.toml
+          cargo build --release --manifest-path lightbase/Cargo.toml
+          mkdir -p out
+          cp birrcos2/target/release/birr-cos2 out/
+          cp lightbase/target/release/lightbase out/
+          ls -la out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-binaries
+          path: out/
+      - name: Ship the fresh binaries into both platform repos
+        run: |
+          git config --global user.email "agent@albirr.tech"
+          git config --global user.name "albirr-agent"
+          for REPO in LinkMe-Beta BirrStore-Beta; do
+            git clone --depth 1 "https://x-access-token:${{ secrets.GH_PAT }}@github.com/ridwanullahh/$REPO" "$REPO"
+            mkdir -p "$REPO/vendor/birrcos2" "$REPO/vendor/lightbase"
+            cp out/birr-cos2 "$REPO/vendor/birrcos2/birr-cos2"
+            cp out/lightbase "$REPO/vendor/lightbase/lightbase"
+            cd "$REPO"
+            git add vendor/birrcos2/birr-cos2 vendor/lightbase/lightbase
+            if git diff --cached --quiet; then echo "$REPO: binaries unchanged"; cd ..; continue; fi
+            cat > /tmp/msg.md <<'MSG'
+Bismillah Ar-Rahman Ar-Raheem. Ash-hadu an laa ilaaha illa-LLAH wahdaHu lasharikalaHu, wa ash-hadu anna Muhammadan Abduhu wa RasooluH. Laa hawla wa laa quwwata illaa biLLAH. HasbiyALLAHU laa ilaaha illaa Huwa, 'alayHi tawakkaltu wa Huwa Rabbul-'Arshil-'Adheem. SubhaanALLAH wa bihamdih, SubhaanALLAHil-'azeem, AlhamduliLLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayh.
+
+- 8 Rojab 1448 AH: the rebuilt engine binaries from the standalone repos — the Lightbase now honors LIGHTBASE_PORT/LIGHTBASE_BIND (it can never bind the platform's public listener and hijack its routes again) and LIGHTBASE_PUBLIC_BASE (the dashboard works under the /lightbase mount: the SPA's fetches, router and pushState resolve against the sub-path); the COS2 carries the bucket-bot ACL sync so a dedicated bot attached after channel creation gets its permission overwrite idempotently.
+
+Bismillah Ar-Rahman Ar-Raheem. AlhamduliLLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayh.
+MSG
+            git commit -F /tmp/msg.md
+            git push origin HEAD:main
+            cd ..
+            echo "$REPO: binaries shipped"
+          done
