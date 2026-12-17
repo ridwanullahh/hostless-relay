@@ -1,0 +1,27 @@
+name: Docker build test (reproduce the platform build failure)
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Repo full name to build"
+        required: true
+        default: "ridwanullahh/LinkMe-Beta"
+      dockerfile:
+        description: "Dockerfile path"
+        required: false
+        default: "Dockerfile"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.inputs.repo }}
+          token: ${{ secrets.GH_PAT }}
+      - name: Build the image
+        run: |
+          docker build -f "${{ github.event.inputs.dockerfile }}" -t buildtest:latest . 2>&1 | tee build.log
+          echo "exit: ${PIPESTATUS[0]}"
+      - name: Report the tail
+        if: always()
+        run: tail -40 build.log || true
