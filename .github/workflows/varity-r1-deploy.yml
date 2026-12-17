@@ -1,4 +1,8 @@
-name: Varity r1 deploy via image
+name: Varity r1 deploy via private image
+# BismiLLAH Ar-Rahman Ar-Raheem. 8 Rojab 1448 AH — the r1 image must never sit
+# public on ghcr: this deletes the public package, pushes a FRESH one (a new
+# package is private by default), and deploys it to Varity through varitykit
+# with private-registry credentials and explicit port/health overrides.
 on:
   workflow_dispatch:
 jobs:
@@ -8,18 +12,30 @@ jobs:
       contents: read
       packages: write
     steps:
+      - name: Delete the public package
+        run: |
+          curl -s -X DELETE \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            "https://api.github.com/user/packages/container/birrstack-server-r1" \
+            -w "\ndelete: %{http_code}\n" || true
+          sleep 20
       - uses: actions/checkout@v4
         with:
           repository: ridwanullahh/BirrStack-Server-Beta-r1
           token: ${{ secrets.GH_PAT }}
-      - name: Build and push the r1 image
+      - name: Build and push the private r1 image
         run: |
           echo "${{ secrets.GH_PACK_TOKEN }}" | docker login ghcr.io -u ridwanullahh --password-stdin
           docker build -t ghcr.io/ridwanullahh/birrstack-server-r1:latest .
           docker push ghcr.io/ridwanullahh/birrstack-server-r1:latest
-      - name: Deploy the image to Varity
+      - name: Deploy the private image to Varity
         run: |
           pip install -q varitykit
           varitykit login --key "${{ secrets.VARITY_DEPLOY_KEY }}" || varitykit auth login --key "${{ secrets.VARITY_DEPLOY_KEY }}"
-          varitykit app deploy --name birrstack-server-r1 --image ghcr.io/ridwanullahh/birrstack-server-r1:latest --hosting dynamic 2>&1 | tee varity.log
+          varitykit app deploy --name birrstack-server-r1 --hosting dynamic \
+            --image ghcr.io/ridwanullahh/birrstack-server-r1:latest \
+            --image-registry ghcr.io \
+            --image-username ridwanullahh \
+            --image-password "${{ secrets.GH_PACK_TOKEN }}" \
+            --port 8080 --health-path /healthz 2>&1 | tee varity.log
           tail -20 varity.log
