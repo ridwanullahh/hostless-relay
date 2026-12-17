@@ -39,13 +39,13 @@ jobs:
             cd "$REPO"
             git add vendor/birrcos2/birr-cos2 vendor/lightbase/lightbase
             if git diff --cached --quiet; then echo "$REPO: binaries unchanged"; cd ..; continue; fi
-            cat > /tmp/msg.md <<'MSG'
-Bismillah Ar-Rahman Ar-Raheem. Ash-hadu an laa ilaaha illa-LLAH wahdaHu lasharikalaHu, wa ash-hadu anna Muhammadan Abduhu wa RasooluH. Laa hawla wa laa quwwata illaa biLLAH. HasbiyALLAHU laa ilaaha illaa Huwa, 'alayHi tawakkaltu wa Huwa Rabbul-'Arshil-'Adheem. SubhaanALLAH wa bihamdih, SubhaanALLAHil-'azeem, AlhamduliLLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayh.
-
-- 8 Rojab 1448 AH: the rebuilt engine binaries from the standalone repos — the Lightbase now honors LIGHTBASE_PORT/LIGHTBASE_BIND (it can never bind the platform's public listener and hijack its routes again) and LIGHTBASE_PUBLIC_BASE (the dashboard works under the /lightbase mount: the SPA's fetches, router and pushState resolve against the sub-path); the COS2 carries the bucket-bot ACL sync so a dedicated bot attached after channel creation gets its permission overwrite idempotently.
-
-Bismillah Ar-Rahman Ar-Raheem. AlhamduliLLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayh.
-MSG
+            printf '%s\n' \
+              "Bismillah Ar-Rahman Ar-Raheem. Ash-hadu an laa ilaaha illa-LLAH wahdaHu lasharikalaHu, wa ash-hadu anna Muhammadan Abduhu wa RasooluH. Laa hawla wa laa quwwata illaa biLLAH. HasbiyALLAHU laa ilaaha illaa Huwa, 'alayHi tawakkaltu wa Huwa Rabbul-'Arshil-'Adheem. SubhaanALLAH wa bihamdih, SubhaanALLAHil-'azeem, AlhamduliLLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayh." \
+              "" \
+              "- 8 Rojab 1448 AH: the rebuilt engine binaries from the standalone repos - the Lightbase now honors LIGHTBASE_PORT/LIGHTBASE_BIND (it can never bind the platform's public listener and hijack its routes again) and LIGHTBASE_PUBLIC_BASE (the dashboard works under the /lightbase mount: the SPA's fetches, router and pushState resolve against the sub-path); the COS2 carries the bucket-bot ACL sync so a dedicated bot attached after channel creation gets its permission overwrite idempotently." \
+              "" \
+              "Bismillah Ar-Rahman Ar-Raheem. AlhamduliLLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayh." \
+              > /tmp/msg.md
             git commit -F /tmp/msg.md
             git push origin HEAD:main
             cd ..
