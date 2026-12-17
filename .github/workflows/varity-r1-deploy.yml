@@ -14,7 +14,7 @@ jobs:
           token: ${{ secrets.GH_PAT }}
       - name: Build and push the r1 image
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.repository_owner }} --password-stdin
+          echo "${{ secrets.GH_PACK_TOKEN }}" | docker login ghcr.io -u ridwanullahh --password-stdin
           docker build -t ghcr.io/ridwanullahh/birrstack-server-r1:latest .
           docker push ghcr.io/ridwanullahh/birrstack-server-r1:latest
       - name: Deploy the image to Varity
