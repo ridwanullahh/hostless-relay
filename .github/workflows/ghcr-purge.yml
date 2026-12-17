@@ -1,0 +1,28 @@
+name: ghcr-purge
+on:
+  workflow_dispatch: {}
+permissions:
+  packages: write
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete ALL birrstack-server-r1 package versions (public and private)
+        run: |
+          set -x
+          TOKEN="${{ secrets.GITHUB_TOKEN }}"
+          # delete every version, then the package itself
+          for pkg in birrstack-server-r1; do
+            for page in 1 2 3 4 5; do
+              IDS=$(curl -s -H "Authorization: Bearer $TOKEN" \
+                "https://api.github.com/user/packages/container/$pkg/versions?per_page=100&page=$page" \
+                | python3 -c "import json,sys; print(' '.join(str(v['id']) for v in json.load(sys.stdin)))" || true)
+              [ -z "$IDS" ] && break
+              for id in $IDS; do
+                curl -s -X DELETE -H "Authorization: Bearer $TOKEN" -o /dev/null -w "del $pkg version $id: %{http_code}\n" \
+                  "https://api.github.com/user/packages/container/$pkg/versions/$id" || true
+              done
+            done
+            curl -s -X DELETE -H "Authorization: Bearer $TOKEN" -o /dev/null -w "del package $pkg: %{http_code}\n" \
+              "https://api.github.com/user/packages/container/$pkg" || true
+          done
