@@ -300,8 +300,116 @@ print(dep.get('id') or dep.get('deploymentId') or '')")
     write_result flw-battle /tmp/flwres.json
     ;;
 
+  env-patch)
+    # BismiLLAH (9 Rojab 1448 AH): surgical env UPSERT for ONE app from the ENV_PATCH
+    # secret (K=V lines) — same hostless env set semantics as env-set (UPSERT, chunk-safe)
+    # but without needing the app's whole section in FLEET_ENVS. Values never printed.
+    [ -n "${APP:-}" ] || die "app required"
+    [ -n "${ENV_PATCH:-}" ] || die "secret ENV_PATCH missing"
+    umask 077; TMPENV=$(mktemp); printf '%s' "$ENV_PATCH" > "$TMPENV"
+    mapfile -t PAIRS < <(grep -vE '^\s*(#|$)' "$TMPENV")
+    rm -f "$TMPENV"
+    for line in "${PAIRS[@]}"; do v="${line#*=}"; [ -n "$v" ] && echo "::add-mask::$v"; done
+    say "env-patch: upsert ${#PAIRS[@]} vars on $APP (values masked)"
+    hostless env set "${PAIRS[@]}" --app "$APP" --project "$PROJECT" 2>&1 | tail -3
+    hostless env set BIRRSTACK_ENVS_APPLIED=1 --app "$APP" --project "$PROJECT" --deploy 2>&1 | tail -3
+    sleep 20
+    hostless list apps --json > /tmp/r2.json 2>/dev/null || echo '{}' > /tmp/r2.json
+    head -c 3000 /tmp/r2.json; echo
+    write_result env-patch /tmp/r2.json
+    ;;
+
+  nf-call)
+    # BismiLLAH (9 Rojab 1448 AH): Northflank REST proxy — auth rides secrets.NF_TOKEN_LINKME;
+    # inputs carry method/path/body only (NO secrets in inputs — the repo is PUBLIC).
+    # Response values for KEY/SECRET/TOKEN/HASH/PASSWORD fields are masked to last-4
+    # before printing AND before the result is committed.
+    M="${API_METHOD:-GET}"; P="${API_PATH:-/v1/projects}"
+    curl -s -m 60 -X "$M" -H "Authorization: Bearer $NF_TOKEN_CALL" -H "Content-Type: application/json" \
+      ${BODY64:+-d "$(printf '%s' "$BODY64" | base64 -d 2>/dev/null)"} \
+      "https://api.northflank.com$P" > /tmp/nf.json 2>&1 || true
+    python3 - /tmp/nf.json <<'PY' > /tmp/nf_masked.json 2>&1
+import json, sys, re
+raw = open(sys.argv[1]).read()
+try:
+    d = json.loads(raw)
+except Exception:
+    print(raw[:6000]); raise SystemExit
+SENS = re.compile(r'(KEY|SECRET|TOKEN|HASH|PASSWORD|CREDENTIAL|PASS)', re.I)
+def walk(o):
+    if isinstance(o, dict):
+        out = {}
+        for k, v in o.items():
+            if isinstance(v, str) and SENS.search(k) and len(v) >= 8:
+                out[k] = '...' + v[-4:]
+            else:
+                out[k] = walk(v)
+        return out
+    if isinstance(o, list):
+        return [walk(x) for x in o]
+    return o
+print(json.dumps(walk(d), indent=1)[:9000])
+PY
+    head -c 6000 /tmp/nf_masked.json; echo
+    write_result nf-call /tmp/nf_masked.json
+    ;;
+
+  nf-env-patch)
+    # BismiLLAH (9 Rojab 1448 AH): PATCH a Northflank service's runtime-environment from
+    # the NF_FLW_PATCH secret (K=V lines) then trigger a redeploy. APP = service name,
+    # PROJECT = Northflank project id. Statuses only — values are NEVER printed.
+    [ -n "${NF_PATCH:-}" ] || die "secret NF_FLW_PATCH missing"
+    [ -n "${APP:-}" ] || die "app (service name) required"
+    python3 - <<'PY' > /tmp/nfpatch.json 2>&1
+import json, os, urllib.request, urllib.error
+pairs = {}
+for line in os.environ.get('NF_PATCH', '').splitlines():
+    line = line.strip()
+    if not line or line.startswith('#') or '=' not in line:
+        continue
+    k, v = line.split('=', 1)
+    pairs[k.strip()] = v
+proj, svc = os.environ['PROJECT'], os.environ['APP']
+def call(method, path, body=None):
+    r = urllib.request.Request('https://api.northflank.com' + path, method=method,
+        data=json.dumps(body).encode() if body is not None else None)
+    r.add_header('Authorization', 'Bearer ' + os.environ['NF_TOKEN_CALL'])
+    r.add_header('Content-Type', 'application/json')
+    try:
+        with urllib.request.urlopen(r, timeout=60) as resp:
+            return resp.status, resp.read().decode()[:400]
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()[:400]
+    except Exception as e:
+        return None, f'{type(e).__name__}: {e}'
+st, body = call('PATCH', f'/v1/projects/{proj}/services/{svc}/runtime-environment', {'runtimeEnvironment': pairs})
+print(json.dumps({'patch_status': st, 'patch_body': body}))
+st2, body2 = call('POST', f'/v1/projects/{proj}/services/{svc}/redeploys', {})
+print(json.dumps({'redeploy_status': st2, 'redeploy_body': body2}))
+PY
+    head -c 3000 /tmp/nfpatch.json; echo
+    write_result nf-env-patch /tmp/nfpatch.json
+    ;;
+
+  flw-battle-r1)
+    # BismiLLAH (9 Rojab 1448 AH): the r1 researchful payments battle from runner egress —
+    # init → forged wrong-hash 401 → forged signed fake-tx 400 → REAL test charge →
+    # webhook granted → idempotent replay. SK/WH ride the NF_FLW_PATCH secret only.
+    say "FLW battle r1: researchful"
+    SK=$(printf '%s' "${NF_PATCH:-}" | grep -E "^FLEET_FLW_SECRET_KEY=" | head -1 | cut -d= -f2-)
+    WH=$(printf '%s' "${NF_PATCH:-}" | grep -E "^FLEET_FLW_WEBHOOK_HASH=" | head -1 | cut -d= -f2-)
+    if [ -n "$SK" ]; then echo "::add-mask::$SK"; say "SK from NF_FLW_PATCH (...${SK: -4})"; else say "WARN: no FLEET_FLW_SECRET_KEY — charge step will be skipped"; fi
+    [ -n "$WH" ] && echo "::add-mask::$WH"
+    export FLW_SK="$SK" FLW_WH="$WH" \
+      BATTLE_BASE="${API_PATH:-https://r1--birrserver-beta-r1--tjf5y79ymy6s.code.run/researchful}"
+    bash "$(dirname "$0")/flw_battle_r1_runner.sh" > /tmp/flwr1.json 2>/tmp/flwr1err.txt || true
+    tail -5 /tmp/flwr1err.txt || true
+    head -c 6000 /tmp/flwr1.json; echo
+    write_result flw-battle-r1 /tmp/flwr1.json
+    ;;
+
   *)
-    die "unknown op: $OP (list|create|env-set|deploy|info|api-call)"
+    die "unknown op: $OP (list|create|env-set|env-patch|deploy|info|api-call|nf-call|nf-env-patch|fetch|lb-call|flw-battle|flw-battle-r1|site-deploy)"
     ;;
 esac
 

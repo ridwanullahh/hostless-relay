@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       op:
-        description: "Operation: list | create | env-set | deploy | info"
+        description: "Operation: list | create | env-set | env-patch | deploy | info | api-call | nf-call | nf-env-patch | fetch | lb-call | flw-battle | flw-battle-r1 | site-deploy"
         required: true
         default: "list"
       app:
@@ -117,6 +117,9 @@ jobs:
           SITE_COMMIT: ${{ inputs.site_commit }}
           SITE_REPO: ${{ inputs.site_repo }}
           FLEET_ENVS: ${{ secrets.FLEET_ENVS }}
+          ENV_PATCH: ${{ secrets.ENV_PATCH }}
+          NF_TOKEN_CALL: ${{ secrets.NF_TOKEN_LINKME }}
+          NF_PATCH: ${{ secrets.NF_FLW_PATCH }}
           API_METHOD: ${{ inputs.api_method }}
           API_PATH: ${{ inputs.api_path }}
           BODY64: ${{ inputs.api_body_b64 }}
