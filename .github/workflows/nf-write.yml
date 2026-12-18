@@ -5,14 +5,15 @@ on:
   workflow_dispatch:
     inputs:
       method:
-        description: "PATCH or PUT"
+        description: "PATCH, PUT, POST or GET (GET/POST without a body when body_b64 empty)"
         default: "PATCH"
       path:
         description: "NF API path"
         required: true
       body_b64:
-        description: "base64 of the JSON body"
-        required: true
+        description: "base64 of the JSON body (empty = no body, enables GET)"
+        required: false
+        default: ""
 jobs:
   nf-write:
     runs-on: ubuntu-latest
@@ -25,10 +26,13 @@ jobs:
           BODY_B64: ${{ inputs.body_b64 }}
         run: |
           set -e
-          echo "$BODY_B64" | base64 -d > /tmp/body.json
-          curl -s -m 120 -X "$METHOD" \
-            -H "Authorization: Bearer $NF_TOKEN" \
-            -H "Content-Type: application/json" \
-            --data-binary @/tmp/body.json \
+          if [ -n "$BODY_B64" ]; then
+            echo "$BODY_B64" | base64 -d > /tmp/body.json
+          fi
+          ARGS=(-X "$METHOD" -H "Authorization: Bearer $NF_TOKEN" -H "Content-Type: application/json")
+          if [ -n "$BODY_B64" ]; then
+            ARGS+=(--data-binary @/tmp/body.json)
+          fi
+          curl -s -m 120 "${ARGS[@]}" \
             "https://api.northflank.com${NFPATH}" -o /tmp/res.json -w 'HTTP:%{http_code}\n'
-          head -c 700 /tmp/res.json || true
+          head -c 4000 /tmp/res.json || true
