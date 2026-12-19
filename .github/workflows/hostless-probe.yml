@@ -36,10 +36,9 @@ jobs:
           git config user.email "relay@ridwanullahh" && git config user.name "relay"
           git add -A 2>/dev/null || true
           if [ -n "$(git status --porcelain)" ]; then
-            git commit -q -m "Bismillah Ar-Rahman Ar-Raheem. Ash-hadu an laa ilaaha illa-LLAH wahdaHu lasharikalaHu, wa ash-hadu anna Muhammadan Abduhu wa RasooluH. Laa hawla wa laa quwwata illaa biLLAH.
-
-- 10 Rojab 1448 AH: hostless-probe result snapshot
-
-Bismillah Ar-Rahman Ar-Raheem. AlhamduLILLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayH." || true
+            MSG="Bismillah Ar-Rahman Ar-Raheem. Ash-hadu an laa ilaaha illa-LLAH wahdaHu lasharikalaHu, wa ash-hadu anna Muhammadan Abduhu wa RasooluH. Laa hawla wa laa quwwata illaa biLLAH.
+            - 10 Rojab 1448 AH: hostless-probe result snapshot
+            Bismillah Ar-Rahman Ar-Raheem. AlhamduLILLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayH."
+            git commit -q -m "$MSG" || true
             git push -q origin main 2>&1 | tail -1 || true
           fi
