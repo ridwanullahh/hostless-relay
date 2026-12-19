@@ -338,7 +338,16 @@ PY
       [ "$code1" = "200" ] && [ "$code2" = "200" ] && break
       sleep 30
     done
-    echo '{"s2":'$(cat /tmp/s2.json 2>/dev/null || echo '{}")'}'} > /tmp/final.json 2>/dev/null || echo '{}' > /tmp/final.json
+    python3 - <<'PY' > /tmp/final.json || true
+import json, os
+s2 = {}
+try: s2 = json.load(open('/tmp/s2.json'))
+except Exception: pass
+s3 = []
+try: s3 = json.load(open('/tmp/s3.json'))
+except Exception: pass
+json.dump({'nf_created': s2, 'nf_healthy': s3}, open('/tmp/final.json', 'w'))
+PY
     write_result swap-finish /tmp/final.json
     cd "$OLDPWD" 2>/dev/null || true
     ;;
