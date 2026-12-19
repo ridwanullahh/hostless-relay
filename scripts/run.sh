@@ -140,6 +140,273 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  hostless-r1-linkme)
+    # 10 Rojab 1448 AH — Hostless re-layout per owner: delete the r1 (AlHaneef)
+    # if present, delete birrcos2-hostless (alpha account), create+deploy the
+    # r1 on the ALPHA account at the 512mb class (git-linked there), and
+    # create+deploy LinkMe on the dedicated LinkMe account (256mb class,
+    # gitPlatform=Hostless + source upload). Values stay in memory.
+    mask_env_payload
+    UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+    command -v hostless >/dev/null || curl -fsSL https://hostless.cloud/install.sh | bash
+    say "== deletes: r1 on AlHaneef (if present) + birrcos2-hostless on alpha =="
+    for ACCT in "HL_TOKEN_ALHANEEF:birrstack-r1" "HL_TOKEN_ALHANEEF:birrstack-lightbase" "HL_TOKEN_ALPHA:birrcos2-hostless"; do
+      KEY="${ACCT%%:*}"; APP="${ACCT##*:}"
+      code=$(curl -s -o /tmp/del.json -m 30 -w "%{http_code}" -X DELETE -A "$UA" -H "Authorization: Bearer ${!KEY}" "https://api.hostless.cloud/v1/apps/$APP")
+      echo "  DELETE $APP via API -> $code $(head -c 120 /tmp/del.json)"
+      if [ "$code" != "200" ] && [ "$code" != "204" ]; then
+        hostless delete app "$APP" -y 2>&1 | tail -2 || true
+      fi
+    done
+    rm -f /tmp/del.json
+    say "== r1 on the ALPHA account (512mb class, git-linked) =="
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
+    hostless create app birrstack-r1 --project birrstack-fleet --wait -y 2>&1 | tail -8 || true
+    python3 - <<'PY'
+import json, os, base64, gzip
+out = {}
+for name in ('FLEET_ENVS', 'ENV_PATCH'):
+    raw = os.environ.get(name, '')
+    if not raw: continue
+    try: d = json.loads(raw)
+    except Exception: continue
+    if isinstance(d, dict):
+        for app, pay in d.items():
+            if not pay: continue
+            try:
+                txt = gzip.decompress(base64.b64decode(pay)).decode()
+                envs = {}
+                for line in txt.splitlines():
+                    line = line.strip()
+                    if line and not line.startswith('#') and '=' in line:
+                        k, v = line.split('=', 1); envs[k.strip()] = v
+                out[app] = envs
+            except Exception as e: print(f"  decode {name}/{app}: {e}")
+json.dump(out, open('/tmp/decoded.json', 'w'))
+for app, envs in out.items(): print(f"  {app}: {len(envs)}")
+PY
+    # pull the new lightbase dns from the nf-lb-swap result commit
+    git pull -q --rebase origin main 2>/dev/null || true
+    LBDNS=$(ls -t results/nf-lb-swap*.json 2>/dev/null | head -1)
+    LBURL=""
+    [ -n "$LBDNS" ] && LBURL=$(python3 -c "
+import json,sys
+try:
+    d=json.load(open('$LBDNS'))
+    dns=d.get('result',{}).get('dns',{})
+    print('https://'+dns.get('general1',''))
+except Exception: pass" 2>/dev/null || true)
+    echo "### fleet lightbase url: $LBURL" >> "$SUM"
+    python3 - "$LBURL" <<'PY' > /tmp/r1.env
+import json, sys
+lb = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else ''
+dec = json.load(open('/tmp/decoded.json'))
+best, bestn = {}, 0
+for app, envs in dec.items():
+    n = len(envs)
+    if n > bestn and not any(k.startswith('BIRRCOS2') for k in envs): best, bestn = envs, n
+for k, v in best.items():
+    if k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k: v = 'Laailaaha-illa-ALLAH'
+    if lb and (k in ('FLEET_LIGHTBASE_BASE_URL', 'BIRCOS2_LIGHTBASE_BASE_URL') or k.endswith('_LIGHTBASE_BASE_URL')):
+        v = lb
+    print(f"{k}={v}")
+PY
+    WC=$(wc -l < /tmp/r1.env); echo "[r1] env lines: $WC"
+    if [ "$WC" -gt 30 ]; then
+      mapfile -t R1P < <(grep -vE '^\s*(#|$)' /tmp/r1.env)
+      CHUNK=60
+      for ((i=0; i<${#R1P[@]}; i+=CHUNK)); do
+        B=("${R1P[@]:i:CHUNK}")
+        hostless env set "${B[@]}" --app birrstack-r1 --project birrstack-fleet 2>&1 | tail -2
+      done
+      hostless env set BIRRSTACK_ENVS_APPLIED=1 --app birrstack-r1 --project birrstack-fleet --deploy 2>&1 | tail -2
+    fi
+    rm -f /tmp/r1.env
+    say "== LinkMe on the dedicated LinkMe account (256mb, source upload) =="
+    unset HOSTLESS_TOKEN; export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
+    code=$(curl -s -o /tmp/lmp.json -m 30 -w "%{http_code}" -A "$UA" -H "Authorization: Bearer $HL_TOKEN_LINKME" "https://api.hostless.cloud/v1/projects")
+    LMPID=$(python3 -c "
+import json
+try:
+    d=json.load(open('/tmp/lmp.json'))
+    items=d.get('data',d) if isinstance(d,dict) else d
+    items=items.get('projects',items) if isinstance(items,dict) else items
+    for p in items: print(p.get('id','')); break
+except Exception: pass" 2>/dev/null || true)
+    echo "### linkme project: ${LMPID:-none}" >> "$SUM"
+    if [ -z "$LMPID" ]; then
+      hostless create project linkme-prod -y 2>&1 | tail -2 || true
+      curl -s -m 30 -A "$UA" -H "Authorization: Bearer $HL_TOKEN_LINKME" "https://api.hostless.cloud/v1/projects" -o /tmp/lmp.json
+      LMPID=$(python3 -c "
+import json
+try:
+    d=json.load(open('/tmp/lmp.json'))
+    items=d.get('data',d) if isinstance(d,dict) else d
+    items=items.get('projects',items) if isinstance(items,dict) else items
+    for p in items: print(p.get('id','')); break
+except Exception: pass" 2>/dev/null || true)
+    fi
+    python3 - "$LMPID" <<'PY' > /tmp/body.json
+import json, sys
+pid = sys.argv[1]
+print(json.dumps({"name": "linkme", "projectId": pid, "gitPlatform": "Hostless"}))
+PY
+    code=$(curl -s -o /tmp/capp.json -m 30 -w "%{http_code}" -X POST -A "$UA" -H "Authorization: Bearer $HL_TOKEN_LINKME" -H "Content-Type: application/json" "https://api.hostless.cloud/v1/apps" --data @/tmp/body.json)
+    echo "  POST /v1/apps linkme -> $code $(head -c 160 /tmp/capp.json)"
+    rm -rf /tmp/lmwork && git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/LinkMe-Beta /tmp/lmwork
+    cd /tmp/lmwork
+    hostless deploy --wait --from-directory . --app linkme --project linkme-prod --timeout 900 > /tmp/lmdep.out 2>&1 || hostless deploy --wait --from-directory . --app linkme $([ -n "$LMPID" ] && echo "--project $LMPID") --timeout 900 > /tmp/lmdep.out 2>&1 || true
+    tail -10 /tmp/lmdep.out
+    say "== LinkMe envs (sole-client wiring to the general1 instances) =="
+    python3 - "$LBURL" <<'PY' > /tmp/lm.env
+import json, sys
+lb = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else ''
+dec = json.load(open('/tmp/decoded.json'))
+# gather LINKME_* and shared essentials from every decoded map
+merged = {}
+for app, envs in dec.items():
+    for k, v in envs.items():
+        if k.startswith('LINKME_') or k in ('FLEET_GUILD_ID', 'BIRRMAIL_API_KEY'):
+            merged[k] = v
+cos2 = {}
+for app, envs in dec.items():
+    if any(k.startswith('BIRRCOS2') for k in envs):
+        cos2 = {k: v for k, v in envs.items() if k.startswith('BIRRCOS2')}
+        break
+for k, v in merged.items():
+    if k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k: v = 'Laailaaha-illa-ALLAH'
+    if lb and (k == 'LINKME_LIGHTBASE_BASE_URL' or k.endswith('_LIGHTBASE_BASE_URL')):
+        v = lb
+    print(f"{k}={v}")
+print(f"LIGHTBASE_BASE_URL={lb}" if lb else "")
+PY
+    WCL=$(wc -l < /tmp/lm.env); echo "[linkme] env lines: $WCL"
+    if [ "$WCL" -gt 5 ]; then
+      mapfile -t LMP < <(grep -vE '^\s*(#|$)' /tmp/lm.env)
+      for KV in "${LMP[@]}"; do
+        hostless env set "$KV" --app linkme --project linkme-prod 2>&1 | tail -1
+      done
+      hostless env set LINKME_ENVS_APPLIED=1 --app linkme --project linkme-prod --deploy 2>&1 | tail -2
+    fi
+    rm -f /tmp/lm.env /tmp/lm.json /tmp/lmp.json /tmp/capp.json /tmp/body.json /tmp/lmdep.out /tmp/decoded.json
+    say "== health polls =="
+    sleep 90
+    for i in $(seq 1 8); do
+      c1=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://birrstack-r1.hostless.app/health" || echo 000)
+      c2=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://linkme.hostless.app/health" || echo 000)
+      echo "[health try $i] r1=$c1 linkme=$c2"
+      { [ "$c1" = "200" ] || [ "$c1" = "404" ]; } && { [ "$c2" = "200" ] || [ "$c2" = "404" ]; } && break
+      sleep 30
+    done
+    echo '{"phase":"hostless-relayout"}' > /tmp/final.json
+    write_result hostless-r1-linkme /tmp/final.json
+    ;;
+
+  nf-lb-swap)
+    # 10 Rojab 1448 AH — owner topology v2: the LinkMe and BirrStore NF slots
+    # become Lightbase Betalight instances (512mb class = nf-compute-20), one
+    # per account, each with its S3 endpoint pointed at its SAME-ACCOUNT
+    # birrcos2. Envs come from BL_ENV_SNAPSHOT in memory; statuses only.
+    mask_env_payload
+    python3 - <<'PY'
+import json, os
+raw = os.environ.get('BL_ENV_SNAPSHOT', '')
+env = {}
+if raw:
+    try: env = json.loads(raw)
+    except Exception as e: print(f"  BL decode: {e}")
+open('/tmp/lbenv.json', 'w').write(json.dumps(env))
+print(f"  betalight env keys: {len(env)}")
+PY
+    python3 - <<'PY'
+import json, os, sys, time, urllib.request, urllib.error
+NF = "https://api.northflank.com/v1"
+TL, TA = os.environ["NF_TOKEN_CALL"], os.environ["NF_TOKEN_ALPHA"]
+PASS = "Laailaaha-illa-ALLAH"
+def req(m, p, b=None, tok=None, t=30):
+    r = urllib.request.Request(NF + p, method=m, data=json.dumps(b).encode() if b else None,
+        headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=t) as f:
+            return f.status, json.loads(f.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode() or "{}"
+        try: return e.code, json.loads(raw)
+        except Exception: return e.code, {"raw": raw[:150]}
+env = json.load(open('/tmp/lbenv.json'))
+if not env:
+    print("[lb] FATAL: no betalight env snapshot"); sys.exit(5)
+env = {k: (PASS if (k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k) else v) for k, v in env.items()}
+targets = {
+    "general1": (TL, "/projects/general1/services/linkme-beta",
+                 "https://cos2--birrcos2--tjf5y79ymy6s.code.run"),
+    "alpharidwanullah": (TA, "/projects/alpharidwanullah/services/birrstore-beta",
+                 "https://cos2--birrcos2--skbggd426pg6.code.run"),
+}
+for proj, (tok, delp, cos2url) in targets.items():
+    st, d = req("DELETE", delp, tok=tok)
+    print(f"[lb] delete {delp.split('/')[-1]} on {proj}: {st}")
+time.sleep(5)
+def payload(s3url):
+    e = dict(env)
+    for k in list(e):
+        if 'S3_ENDPOINT' in k.upper() or 'LIGHTBASE_S3' in k.upper():
+            e[k] = s3url
+    e.setdefault('LIGHTBASE_S3_ENDPOINT', s3url)
+    return {"name": "lightbase-betalight",
+        "billing": {"deploymentPlan": "nf-compute-20", "buildPlan": "nf-compute-400-16"},
+        "deployment": {"instances": 1,
+            "storage": {"ephemeralStorage": {"storageSize": 1024}, "shmSize": 64}},
+        "vcsData": {"projectUrl": "https://github.com/ridwanullahh/Lightbase-Betalight1",
+            "projectType": "github", "projectBranch": "main", "accountLogin": "ridwanullahh",
+            "dockerFilePath": "/Dockerfile", "dockerWorkDir": "/"},
+        "buildSettings": {"dockerfile": {"buildEngine": "buildkit", "dockerFilePath": "/Dockerfile",
+            "dockerWorkDir": "/", "scan": {"enabled": False}},
+            "storage": {"ephemeralStorage": {"storageSize": 16384}}},
+        "ports": [{"name": "beta", "internalPort": 8080, "protocol": "HTTP",
+            "public": True, "disableNfDomain": False}],
+        "healthCheckConfiguration": {"type": "http", "endpoint": "/healthz",
+            "initialDelaySeconds": 20, "periodSeconds": 10, "timeoutSeconds": 5,
+            "successThreshold": 1, "failureThreshold": 20},
+        "runtimeEnvironment": e}
+created = {}
+for attempt in range(15):
+    st1, d1 = req("POST", "/projects/general1/services/combined", payload(targets["general1"][2]), tok=TL)
+    st2, d2 = req("POST", "/projects/alpharidwanullah/services/combined", payload(targets["alpharidwanullah"][2]), tok=TA)
+    print(f"[lb try {attempt+1}] L:{st1} A:{st2} {json.dumps(d1)[:70]} {json.dumps(d2)[:70]}")
+    if st1 in (200, 201, 202): created['general1'] = True
+    if st2 in (200, 201, 202): created['alpharidwanullah'] = True
+    if len(created) == 2: break
+    blob = json.dumps(d1) + json.dumps(d2)
+    if 'free services' in blob: time.sleep(60); continue
+    break
+dns = {}
+for proj, tok in (("general1", TL), ("alpharidwanullah", TA)):
+    if proj not in created: continue
+    st, d = req("GET", f"/projects/{proj}/services/lightbase-betalight", tok=tok)
+    if st == 200:
+        for p in (d.get("data") or {}).get("ports", []):
+            if p.get("dns"): dns[proj] = p["dns"]
+print(f"[lb] dns: {dns}")
+open('/tmp/nfdns.json', 'w').write(json.dumps(dns))
+deadline = time.time() + 35 * 60
+done = set()
+while time.time() < deadline and len(done) < len(created):
+    for proj, tok in (("general1", TL), ("alpharidwanullah", TA)):
+        if proj in done or proj not in created: continue
+        st, d = req("GET", f"/projects/{proj}/services/lightbase-betalight", tok=tok)
+        if st != 200: print(f"  {proj}: GET {st}"); time.sleep(30); continue
+        s = (d.get("data") or {}).get("status") or {}
+        b, dep = s.get("build", {}).get("status", "?"), s.get("deployment", {}).get("status", "?")
+        print(f"  {proj}: build={b} deploy={dep}")
+        if b == "SUCCESS" and dep == "COMPLETED": done.add(proj)
+    if len(done) < len(created): time.sleep(30)
+print(f"[lb] healthy: {sorted(done)}")
+json.dump({"created": created, "healthy": sorted(done), "dns": dns}, open('/tmp/final.json', 'w'))
+PY
+    write_result nf-lb-swap /tmp/final.json
+    ;;
+
   swap-finish-7)
     # 10 Rojab 1448 AH — blank-app create with gitPlatform=Hostless (the
     # schema the API demands), then source upload, envs, health.

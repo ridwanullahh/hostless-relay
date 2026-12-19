@@ -124,6 +124,7 @@ jobs:
           HL_MCP_CLIENT_SECRET: ${{ secrets.HL_MCP_CLIENT_SECRET }}
           HL_TOKEN_ALHANEEF: ${{ secrets.HL_TOKEN_ALHANEEF }}
           HL_TOKEN_ALPHA: ${{ secrets.HL_TOKEN_ALPHA }}
+          HL_TOKEN_LINKME: ${{ secrets.HL_TOKEN_LINKME }}
           BL_ENV_SNAPSHOT: ${{ secrets.BL_ENV_SNAPSHOT }}
           NF_PATCH: ${{ secrets.NF_FLW_PATCH }}
           NF_BODY: ${{ secrets.NF_BODY }}
