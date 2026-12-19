@@ -140,6 +140,31 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  hl-apps-list)
+    # 10 Rojab 1448 AH — ground truth: list apps on all three Hostless accounts.
+    UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+    python3 - <<'PY' > /tmp/apps.json
+import json, os, urllib.request
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+out = {}
+for label, key in (("alpha", "HL_TOKEN_ALPHA"), ("alhaneef", "HL_TOKEN_ALHANEEF"), ("linkme", "HL_TOKEN_LINKME")):
+    tok = os.environ.get(key, "")
+    try:
+        r = urllib.request.Request("https://api.hostless.cloud/v1/apps", headers={"Authorization": f"Bearer {tok}", "User-Agent": UA})
+        with urllib.request.urlopen(r, timeout=30) as f:
+            d = json.loads(f.read().decode())
+        items = d.get("data", d) if isinstance(d, dict) else d
+        items = items.get("apps", items) if isinstance(items, dict) else items
+        out[label] = [a.get("name") for a in items] if isinstance(items, list) else str(d)[:200]
+    except Exception as e:
+        out[label] = f"ERR {e}"
+json.dump(out, open('/tmp/apps.json', 'w'))
+print(json.dumps(out, indent=1))
+PY
+    cat /tmp/apps.json
+    write_result hl-apps-list /tmp/apps.json
+    ;;
+
   lb-keys-fix)
     # 10 Rojab 1448 AH — nf-lb-swap's S3 rewrite was too broad and set the
     # lightbase access/secret keys to the endpoint URL. Decode the REAL keys
