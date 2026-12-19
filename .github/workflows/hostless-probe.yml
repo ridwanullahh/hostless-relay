@@ -1,0 +1,45 @@
+name: hostless-probe
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "probe | swap-r1"
+        required: false
+        default: "probe"
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe Hostless API from a fresh runner IP
+        env:
+          HT: ${{ secrets.HOSTLESS_TOKEN }}
+        run: |
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+          echo "runner ip: $(curl -s -m 10 https://api.ipify.org || echo unknown)"
+          for p in /openapi.json /v1/apps /api/v1/apps; do
+            code=$(curl -s -o /tmp/hl_out.json -m 20 -w "%{http_code}" -A "$UA" -H "Authorization: Bearer $HT" "https://api.hostless.cloud$p")
+            echo "GET $p -> HTTP $code size=$(stat -c%s /tmp/hl_out.json 2>/dev/null)"
+            if [ "$code" = "200" ]; then
+              head -c 1500 /tmp/hl_out.json >> "$GITHUB_STEP_SUMMARY"
+              cp /tmp/hl_out.json openapi-snapshot.json 2>/dev/null || true
+            fi
+          done
+          echo "CLI install test:"
+          curl -s -o /tmp/hl_install.sh -m 20 -w "install.sh -> HTTP %{http_code}\n" -A "$UA" https://hostless.cloud/install.sh
+          head -c 300 /tmp/hl_install.sh 2>/dev/null || true
+      - name: Commit probe result
+        if: always()
+        run: |
+          git config user.email "relay@ridwanullahh" && git config user.name "relay"
+          git add -A 2>/dev/null || true
+          if [ -n "$(git status --porcelain)" ]; then
+            git commit -q -m "Bismillah Ar-Rahman Ar-Raheem. Ash-hadu an laa ilaaha illa-LLAH wahdaHu lasharikalaHu, wa ash-hadu anna Muhammadan Abduhu wa RasooluH. Laa hawla wa laa quwwata illaa biLLAH.
+
+- 10 Rojab 1448 AH: hostless-probe result snapshot
+
+Bismillah Ar-Rahman Ar-Raheem. AlhamduLILLAH, Laa ilaaha illa-ALLAH, wa ALLAHU AKBAR, walaa hawla walaa quwwata illaa biLLAH. Astaghfirullaaha wa atoobu ilayH." || true
+            git push -q origin main 2>&1 | tail -1 || true
+          fi
