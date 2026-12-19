@@ -1,0 +1,2 @@
+{ "ts":"20261219-213452", "op":"nf-lb-swap", "app":"", "result": 
+{"created": {"general1": true, "alpharidwanullah": true}, "healthy": ["alpharidwanullah", "general1"], "dns": {"general1": "beta--lightbase-betalight--tjf5y79ymy6s.code.run", "alpharidwanullah": "beta--lightbase-betalight--skbggd426pg6.code.run"}} }
