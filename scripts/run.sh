@@ -140,6 +140,67 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  swap-finish-3)
+    # 10 Rojab 1448 AH — r1 on the AlHaneef Hostless account: fresh project,
+    # 256MB class if the CLI exposes it, envs from the decoded map with every
+    # lightbase URL rewritten to the new birrstack-lightbase, then health.
+    mask_env_payload
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF"
+    command -v hostless >/dev/null || curl -fsSL https://hostless.cloud/install.sh | bash
+    say "projects on the AlHaneef account:"
+    hostless list projects --json 2>&1 | head -c 800 || true; echo
+    say "create app --help (size flags):"
+    hostless create app --help 2>&1 | head -30 || true
+    hostless create project birrstack-alhaneef -y 2>&1 | tail -3 || true
+    PID=$(hostless list projects --json 2>/dev/null | python3 -c "import sys,json
+try:
+    d=json.load(sys.stdin)
+    items=d if isinstance(d,list) else d.get('data') or d.get('projects') or []
+    for p in items:
+        if p.get('name')=='birrstack-alhaneef': print(p.get('id','')); break
+except Exception: pass" 2>/dev/null || true)
+    echo "### project id: ${PID:-none}" >> "$SUM"
+    PFLAG=""
+    [ -n "$PID" ] && PFLAG="--project $PID"
+    rm -rf /tmp/r1work && git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/BirrStack-Server-Beta-r1 /tmp/r1work
+    cd /tmp/r1work
+    hostless create app birrstack-r1 $PFLAG --wait -y 2>&1 | tail -12 || true
+    python3 - <<'PY' > /tmp/r1.env
+import json
+dec = json.load(open('/tmp/decoded.json'))
+best, bestn = {}, 0
+for app, envs in dec.items():
+    n = len(envs)
+    if n > bestn and not any(k.startswith('BIRRCOS2') for k in envs): best, bestn = envs, n
+for k, v in best.items():
+    if k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k: v = 'Laailaaha-illa-ALLAH'
+    if k in ('FLEET_LIGHTBASE_BASE_URL', 'BIRCOS2_LIGHTBASE_BASE_URL') or k.endswith('_LIGHTBASE_BASE_URL'):
+        v = 'https://birrstack-lightbase.hostless.app'
+    print(f"{k}={v}")
+PY
+    WC=$(wc -l < /tmp/r1.env); echo "[stage] r1 env lines: $WC"
+    if [ "$WC" -gt 30 ]; then
+      mapfile -t R1P < <(grep -vE '^\s*(#|$)' /tmp/r1.env)
+      CHUNK=60
+      for ((i=0; i<${#R1P[@]}; i+=CHUNK)); do
+        B=("${R1P[@]:i:CHUNK}")
+        hostless env set "${B[@]}" --app birrstack-r1 $PFLAG 2>&1 | tail -2
+      done
+      hostless env set BIRRSTACK_ENVS_APPLIED=1 --app birrstack-r1 $PFLAG --deploy 2>&1 | tail -2
+    fi
+    rm -f /tmp/r1.env /tmp/decoded.json
+    sleep 90
+    for i in $(seq 1 8); do
+      code1=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "Mozilla/5.0 Chrome/126" "https://birrstack-r1.hostless.app/health" || echo 000)
+      echo "[health try $i] r1=$code1"
+      [ "$code1" = "200" ] && break
+      sleep 30
+    done
+    hostless info app birrstack-r1 $PFLAG --json 2>/dev/null | head -c 700 || true; echo
+    echo '{}' > /tmp/final.json
+    write_result swap-finish-3 /tmp/final.json
+    ;;
+
   swap-finish-2)
     # 10 Rojab 1448 AH — decode the relay's own secret payloads in-memory
     # (FLEET_ENVS / ENV_PATCH = the owner's established values source), then:
