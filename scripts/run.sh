@@ -140,6 +140,42 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  lb-keys-fix)
+    # 10 Rojab 1448 AH — nf-lb-swap's S3 rewrite was too broad and set the
+    # lightbase access/secret keys to the endpoint URL. Decode the REAL keys
+    # from BL_ENV_SNAPSHOT in-memory and PATCH both NF lightbase envs.
+    mask_env_payload
+    python3 - <<'PY'
+import json, os, urllib.request, urllib.error
+raw = os.environ.get('BL_ENV_SNAPSHOT', '')
+env = json.loads(raw) if raw else {}
+ak = env.get('LIGHTBASE_S3_ACCESS_KEY_ID', '')
+sk = env.get('LIGHTBASE_S3_SECRET_ACCESS_KEY', '')
+print(f"snapshot keys: {len(env)}, ak len: {len(ak)}, sk len: {len(sk)}")
+if not ak or not sk:
+    raise SystemExit("real S3 keys not in snapshot")
+NF = "https://api.northflank.com/v1"
+def nfreq(m, p, b=None, tok=None, t=30):
+    r = urllib.request.Request(NF + p, method=m, data=json.dumps(b).encode() if b else None,
+        headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=t) as f: return f.status, json.loads(f.read().decode() or "{}")
+    except urllib.error.HTTPError as e: return e.code, {}
+TL, TA = os.environ["NF_TOKEN_CALL"], os.environ["NF_TOKEN_ALPHA"]
+for proj, tok, cos in (("general1", TL, "https://cos2--birrcos2--tjf5y79ymy6s.code.run"),
+                       ("alpharidwanullah", TA, "https://cos2--birrcos2--skbggd426pg6.code.run")):
+    st, d = nfreq("GET", f"/projects/{proj}/services/lightbase-betalight", tok=tok)
+    e = (d.get("data") or {}).get("runtimeEnvironment") or {}
+    e["LIGHTBASE_S3_ACCESS_KEY_ID"] = ak
+    e["LIGHTBASE_S3_SECRET_ACCESS_KEY"] = sk
+    e["LIGHTBASE_S3_ENDPOINT"] = cos
+    st2, _ = nfreq("PATCH", f"/projects/{proj}/services/combined/lightbase-betalight", {"runtimeEnvironment": e}, tok=tok)
+    print(f"{proj}: PATCH {st2}")
+PY
+    echo '{"fixed": true}' > /tmp/final.json
+    write_result lb-keys-fix /tmp/final.json
+    ;;
+
   sole-deploy-10rojab)
     # 10 Rojab 1448 AH — redeploy LinkMe (LinkMe account) and BirrStore (alpha
     # account) as SOLE CLIENTS: the un-vendored mains, EXTERNAL_* upstreams
