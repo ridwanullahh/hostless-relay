@@ -45,15 +45,16 @@ write_result() { # $1 op  $2 payload-file
     printf 'hostless-ops result: %s %s — relay run record committed by the hostless-ops workflow (result file: %s).\n\n' "${op}" "${APP:-}" "$out"
     printf '%s\n' "$PROTO_OPEN"
   } > /tmp/birr-commit-msg.txt
-  git commit -F /tmp/birr-commit-msg.txt >/dev/null 2>&1 || true
-  git push origin HEAD >/dev/null 2>&1 || {
+  git commit -F /tmp/birr-commit-msg.txt >/dev/null 2>&1 || echo "[write_result] commit rc=$? (nothing staged?)" >> "${SUM}"
+  git push origin HEAD >/tmp/push.out 2>&1 || {
     say "GH_PAT push failed — retrying result commit with the workflow token"
     git config user.email "fleet-ops-fallback@birrstack.local"
     git commit --amend --no-edit --reset-author >/dev/null 2>&1 || true
     git remote set-url origin "https://x-access-token:${GH_PUSH_FALLBACK:-}@github.com/ridwanullahh/hostless-relay.git"
-    git push origin HEAD >/dev/null 2>&1 || true
+    git push origin HEAD >/tmp/push2.out 2>&1 || true
   }
   git remote set-url origin "https://github.com/ridwanullahh/hostless-relay.git"
+  { echo "### write_result push diag"; echo '```'; tail -6 /tmp/push.out 2>/dev/null; tail -6 /tmp/push2.out 2>/dev/null; git -C . log --oneline -1 2>/dev/null; echo '```'; } >> "${SUM}" || true
   say "result committed: $out"
 }
 
@@ -367,6 +368,7 @@ def walk(o):
 print(json.dumps(walk(d), indent=1)[:9000])
 PY
     head -c 6000 /tmp/nf_masked.json; echo
+    { echo "### nf-call $M $P"; echo '```'; head -c 6500 /tmp/nf_masked.json; echo; echo '```'; } >> "${SUM}" || true
     write_result nf-call /tmp/nf_masked.json
     ;;
 
