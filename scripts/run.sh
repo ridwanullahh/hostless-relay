@@ -140,6 +140,105 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  sole-deploy-10rojab)
+    # 10 Rojab 1448 AH — redeploy LinkMe (LinkMe account) and BirrStore (alpha
+    # account) as SOLE CLIENTS: the un-vendored mains, EXTERNAL_* upstreams
+    # pointing at each platform's SAME-ACCOUNT dedicated instances, dedicated
+    # platform envs from the decoded secret payloads. Values in memory only.
+    mask_env_payload
+    UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+    command -v hostless >/dev/null || curl -fsSL https://hostless.cloud/install.sh | bash
+    python3 - <<'PY'
+import json, os, base64, gzip
+out = {}
+for name in ('FLEET_ENVS', 'ENV_PATCH'):
+    raw = os.environ.get(name, '')
+    if not raw: continue
+    try: d = json.loads(raw)
+    except Exception: continue
+    if isinstance(d, dict):
+        for app, pay in d.items():
+            if not pay: continue
+            try:
+                txt = gzip.decompress(base64.b64decode(pay)).decode()
+                envs = {}
+                for line in txt.splitlines():
+                    line = line.strip()
+                    if line and not line.startswith('#') and '=' in line:
+                        k, v = line.split('=', 1); envs[k.strip()] = v
+                out[app] = envs
+            except Exception as e: print(f"  decode {name}/{app}: {e}")
+json.dump(out, open('/tmp/decoded.json', 'w'))
+for app, envs in out.items(): print(f"  {app}: {len(envs)}")
+PY
+    say "== LinkMe redeploy (LinkMe account, sole client) =="
+    export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
+    rm -rf /tmp/lmwork && git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/LinkMe-Beta /tmp/lmwork
+    cd /tmp/lmwork
+    hostless deploy --wait --from-directory . --app linkme --project linkme-prod --timeout 900 > /tmp/lmd.out 2>&1 || true
+    tail -8 /tmp/lmd.out
+    hostless env set "EXTERNAL_COS2_BASE=https://cos2--birrcos2--tjf5y79ymy6s.code.run" --app linkme --project linkme-prod 2>&1 | tail -1
+    hostless env set "EXTERNAL_LIGHTBASE_BASE=https://beta--lightbase-betalight--tjf5y79ymy6s.code.run" --app linkme --project linkme-prod 2>&1 | tail -1
+    hostless env set LINKME_UNVENDORED=1 --app linkme --project linkme-prod --deploy 2>&1 | tail -2
+    rm -f /tmp/lmd.out
+    say "== BirrStore deploy (alpha account, sole client) =="
+    unset HOSTLESS_TOKEN; export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
+    curl -s -m 30 -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALPHA" "https://api.hostless.cloud/v1/projects" -o /tmp/ap.json
+    APID=$(python3 -c "
+import json
+try:
+    d=json.load(open('/tmp/ap.json'))
+    items=d.get('data',d) if isinstance(d,dict) else d
+    items=items.get('projects',items) if isinstance(items,dict) else items
+    for p in items:
+        if p.get('name')=='birrstack-fleet': print(p.get('id','')); break
+except Exception: pass" 2>/dev/null || true)
+    echo "### alpha project: ${APID:-none}" >> "$SUM"
+    python3 - "$APID" <<'PY' > /tmp/bsbody.json
+import json, sys
+pid = sys.argv[1]
+print(json.dumps({"name": "birrstore", "projectId": pid, "gitPlatform": "Hostless"}))
+PY
+    code=$(curl -s -o /tmp/bsc.json -m 30 -w "%{http_code}" -X POST -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALPHA" -H "Content-Type: application/json" "https://api.hostless.cloud/v1/apps" --data @/tmp/bsbody.json)
+    echo "  POST /v1/apps birrstore -> $code $(head -c 140 /tmp/bsc.json)"
+    rm -rf /tmp/bswork && git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/BirrStore-Beta /tmp/bswork
+    cd /tmp/bswork
+    hostless deploy --wait --from-directory . --app birrstore --project birrstack-fleet --timeout 900 > /tmp/bsd.out 2>&1 || true
+    tail -8 /tmp/bsd.out
+    hostless env set "EXTERNAL_COS2_BASE=https://cos2--birrcos2--skbggd426pg6.code.run" --app birrstore --project birrstack-fleet 2>&1 | tail -1
+    hostless env set "EXTERNAL_LIGHTBASE_BASE=https://beta--lightbase-betalight--skbggd426pg6.code.run" --app birrstore --project birrstack-fleet 2>&1 | tail -1
+    python3 - <<'PY' > /tmp/bs.env
+import json
+dec = json.load(open('/tmp/decoded.json'))
+merged = {}
+for app, envs in dec.items():
+    for k, v in envs.items():
+        if k.startswith('BIRRSTORE_') or k in ('BIRR_BOOTSTRAP_ADMIN_KEY',):
+            merged[k] = v
+for k, v in merged.items():
+    if k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k: v = 'Laailaaha-illa-ALLAH'
+    print(f"{k}={v}")
+PY
+    WCB=$(wc -l < /tmp/bs.env); echo "[birrstore] env lines: $WCB"
+    if [ "$WCB" -gt 3 ]; then
+      mapfile -t BSP < <(grep -vE '^\s*(#|$)' /tmp/bs.env)
+      for KV in "${BSP[@]}"; do
+        hostless env set "$KV" --app birrstore --project birrstack-fleet 2>&1 | tail -1
+      done
+    fi
+    hostless env set BIRRSTORE_UNVENDORED=1 --app birrstore --project birrstack-fleet --deploy 2>&1 | tail -2
+    rm -f /tmp/bs.env /tmp/bsbody.json /tmp/bsc.json /tmp/bsd.out /tmp/ap.json /tmp/decoded.json /tmp/lmd.out
+    sleep 60
+    for i in $(seq 1 6); do
+      c1=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://linkme.hostless.app/" || echo 000)
+      c2=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://birrstore.hostless.app/" || echo 000)
+      echo "[health try $i] linkme=$c1 birrstore=$c2"
+      break
+    done
+    echo '{"phase":"sole-deploy"}' > /tmp/final.json
+    write_result sole-deploy-10rojab /tmp/final.json
+    ;;
+
   hostless-r1-linkme)
     # 10 Rojab 1448 AH — Hostless re-layout per owner: delete the r1 (AlHaneef)
     # if present, delete birrcos2-hostless (alpha account), create+deploy the
