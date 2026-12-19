@@ -54,7 +54,16 @@ write_result() { # $1 op  $2 payload-file
     git push origin HEAD >/tmp/push2.out 2>&1 || true
   }
   git remote set-url origin "https://github.com/ridwanullahh/hostless-relay.git"
-  { echo "### write_result push diag"; echo '```'; tail -6 /tmp/push.out 2>/dev/null; tail -6 /tmp/push2.out 2>/dev/null; git -C . log --oneline -1 2>/dev/null; echo '```'; } >> "${SUM}" || true
+  # 10 Rojab 1448 AH: last-resort — commit the result via the contents API with
+  # the workflow token (git push can fail for reasons the API does not share).
+  if [ -n "${GITHUB_WRITER:-}" ] && ! git cat-file -e "origin/main:$out" 2>/dev/null; then
+    B64=$(base64 -w0 "$out" 2>/dev/null || base64 "$out")
+    curl -s -o /tmp/contents.out -w "%{http_code}" -X PUT \
+      -H "Authorization: Bearer $GITHUB_WRITER" -H "Accept: application/vnd.github+json" \
+      "https://api.github.com/repos/ridwanullahh/hostless-relay/contents/$out" \
+      -d "{\"message\":\"hostless-ops result (api fallback): $out\",\"content\":\"$B64\"}" > /tmp/api.code 2>/dev/null
+    echo "[write_result] api fallback code: $(cat /tmp/api.code 2>/dev/null)" >> "${SUM}" || true
+  fi
   say "result committed: $out"
 }
 
