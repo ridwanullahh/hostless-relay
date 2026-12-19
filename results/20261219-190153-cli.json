@@ -1,0 +1,56 @@
+{ "ts":"20261219-190153", "op":"cli", "app":"", "result": 
+Usage: hostless [options] [command]
+
+Deploy and manage Hostless apps, sites, workers, cron jobs, and databases
+
+Options:
+  -v, --version                   output the version number
+  --project <id>                  project id (or name); defaults to the linked
+                                  project
+  --app <name>                    target app
+  --site <name>                   target static site
+  --worker <name>                 target worker
+  --cron <name>                   target cron job
+  --json                          print machine-readable JSON to stdout
+  -y, --yes                       skip confirmation prompts
+  -h, --help                      display help for command
+
+Commands:
+  list <type>                     List resources (apps, sites, workers, cron,
+                                  db, projects)
+  info <type> <name>              Show details for one resource
+  auth                            Log in to and out of Hostless
+  create                          Create a project or an app
+  project                         Link this directory to a Hostless project and
+                                  service
+  members                         List project members and change their role
+  access                          Ask the project owner for more access, or
+                                  decide requests
+  env                             Manage environment variables
+  deploy [options]                Trigger a new deployment from a git commit, or
+                                  of an app from a local directory
+  restart                         Restart an app, site or worker without a new
+                                  build
+  cron                            Pause, resume and list the runs of a cron job
+  review                          Review apps and review sites of pull requests
+  logs [options]                  Show recent runtime logs
+  domains                         Manage the custom domains of an app or site
+  move [options] <type> <name>    Move an app, site, worker, cron job or
+                                  database to another project
+  delete [options] <type> <name>  Delete an app, site, worker, cron job or
+                                  database
+  db                              Restart, pause and change the settings of a
+                                  database
+  plan                            Show the account plan, the renewal date and
+                                  the pool use
+  agent                           Ask the Hostless Agent about your projects
+  update                          Update the Hostless CLI to the latest release
+  vm                              Create, list, start, stop, resize and delete
+                                  virtual machines
+  storage                         List, suspend, resume and delete object
+                                  storage
+  disks [options]                 List the disks of the project
+  secret-groups                   List the secret groups of the project, with
+                                  variable names only
+  help [command]                  display help for command
+ }
