@@ -1,0 +1,7 @@
+{ "ts":"20261219-223914", "op":"hl-apps-list", "app":"", "result": 
+{
+ "alpha": "{'items': [{'deploymentSettingsRevision': 27, 'pendingDeployment': False, 'pendingSettingsFields': [], 'pendingBuild': False, 'resourceSettingsRevision': 27, 'resourceSettingsManagedPaths': [], 'name'",
+ "alhaneef": "{'items': [], 'meta': {'totalItems': 0, 'perPage': 10, 'pageCount': 1, 'currentPage': 1, 'hasPrevPage': False, 'hasNextPage': False, 'prevPage': None, 'nextPage': None}}",
+ "linkme": "{'items': [], 'meta': {'totalItems': 0, 'perPage': 10, 'pageCount': 1, 'currentPage': 1, 'hasPrevPage': False, 'hasNextPage': False, 'prevPage': None, 'nextPage': None}}"
+}
+ }
