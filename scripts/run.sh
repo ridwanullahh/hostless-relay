@@ -140,6 +140,53 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  swap-r1)
+    # 10 Rojab 1448 AH — owner-mandated swap: move BirrStack r1 from Northflank
+    # to Hostless (same 512MB class) BEFORE the r1 slot is freed for BirrCOS2.
+    # The r1 envs are fetched from the NF API inside the runner and held in
+    # memory/temp ONLY — never printed, never committed, never harvested.
+    mask_env_payload
+    [ -n "${NF_TOKEN_CALL:-}" ] || die "NF_TOKEN_LINKME secret missing"
+    UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+    say "fetching r1 envs from NF (in-memory)"
+    curl -s -m 30 -A "$UA" -H "Authorization: Bearer $NF_TOKEN_CALL" \
+      "https://api.northflank.com/v1/projects/general1/services/birrserver-beta-r1" \
+      -o /tmp/r1spec.json || die "NF r1 fetch failed"
+    python3 - > /tmp/r1env.txt <<'PY'
+import json
+d = json.load(open('/tmp/r1spec.json')).get('data', {})
+env = d.get('runtimeEnvironment') or {}
+print("\n".join(f"{k}={v}" for k, v in env.items()))
+PY
+    [ -s /tmp/r1env.txt ] || die "r1 env extraction produced nothing"
+    say "harvested $(wc -l < /tmp/r1env.txt) env keys (in-memory only)"
+    clone_repo
+    cd workclone
+    say "creating app $APP in project $PROJECT from ${REPO}@${BRANCH:-main} workdir=${WORKDIR:-.} dockerfile=${DOCKERFILE:-Dockerfile}"
+    hostless create app "$APP" --project "$PROJECT" --wait -y 2>&1 | tail -25 || { cd ..; write_result swap-r1 /dev/null; die "create failed for $APP"; }
+    umask 077
+    mapfile -t PAIRS < <(grep -vE '^\s*(#|$)' /tmp/r1env.txt)
+    CHUNK=80
+    for ((i=0; i<${#PAIRS[@]}; i+=CHUNK)); do
+      BATCH=("${PAIRS[@]:i:CHUNK}")
+      say "env chunk $((i/CHUNK+1)): ${#BATCH[@]} vars"
+      hostless env set "${BATCH[@]}" --app "$APP" --project "$PROJECT" 2>&1 | tail -2
+    done
+    hostless env set BIRRSTACK_ENVS_APPLIED=1 --app "$APP" --project "$PROJECT" --deploy 2>&1 | tail -2
+    rm -f /tmp/r1env.txt /tmp/r1spec.json
+    say "envs applied — polling $APP.hostless.app$HEALTHPATH for a live backend"
+    sleep 60
+    for i in $(seq 1 20); do
+      code=$(curl -s -o /tmp/h.json -m 15 -w "%{http_code}" -A "$UA" "https://$APP.hostless.app$HEALTHPATH" || echo 000)
+      say "health try $i -> $code"
+      [ "$code" = "200" ] && { echo "### LIVE: $APP.hostless.app$HEALTHPATH -> 200" >> "$SUM"; break; }
+      sleep 30
+    done
+    hostless info app "$APP" --project "$PROJECT" --json > /tmp/ri.json 2>/dev/null || echo '{}' > /tmp/ri.json
+    head -c 900 /tmp/ri.json; echo
+    cd ..; write_result swap-r1 /tmp/ri.json
+    ;;
+
   deploy)
     # DEPLOY WITH FULL FEEDBACK (owner directive, 7 Rojab 1448 AH): never leave a
     # dispatch blind — poll the app info to a TERMINAL build state and dump the
