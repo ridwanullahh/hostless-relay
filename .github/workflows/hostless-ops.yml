@@ -120,6 +120,8 @@ jobs:
           ENV_PATCH: ${{ secrets.ENV_PATCH }}
           NF_TOKEN_CALL: ${{ secrets.NF_TOKEN_LINKME }}
           NF_PATCH: ${{ secrets.NF_FLW_PATCH }}
+          NF_BODY: ${{ secrets.NF_BODY }}
+          GH_PUSH_FALLBACK: ${{ github.token }}
           API_METHOD: ${{ inputs.api_method }}
           API_PATH: ${{ inputs.api_path }}
           BODY64: ${{ inputs.api_body_b64 }}

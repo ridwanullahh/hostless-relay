@@ -46,7 +46,13 @@ write_result() { # $1 op  $2 payload-file
     printf '%s\n' "$PROTO_OPEN"
   } > /tmp/birr-commit-msg.txt
   git commit -F /tmp/birr-commit-msg.txt >/dev/null 2>&1 || true
-  git push origin HEAD >/dev/null 2>&1 || true
+  git push origin HEAD >/dev/null 2>&1 || {
+    say "GH_PAT push failed — retrying result commit with the workflow token"
+    git config user.email "fleet-ops-fallback@birrstack.local"
+    git commit --amend --no-edit --reset-author >/dev/null 2>&1 || true
+    git remote set-url origin "https://x-access-token:${GH_PUSH_FALLBACK:-}@github.com/ridwanullahh/hostless-relay.git"
+    git push origin HEAD >/dev/null 2>&1 || true
+  }
   git remote set-url origin "https://github.com/ridwanullahh/hostless-relay.git"
   say "result committed: $out"
 }
@@ -55,7 +61,10 @@ clone_repo() {
   [ -n "${REPO:-}" ] || die "repo input required for $OP"
   [ -n "${GH_PAT:-}" ] || die "GH_PAT secret missing"
   rm -rf workclone
-  git clone --depth 1 --branch "${BRANCH:-main}" "https://x-access-token:${GH_PAT}@github.com/${REPO}.git" workclone || die "clone failed: $REPO@$BRANCH"
+  git clone --depth 1 --branch "${BRANCH:-main}" "https://x-access-token:${GH_PAT}@github.com/${REPO}.git" workclone \
+    || { say "GH_PAT clone failed — retrying with the workflow token"; \
+         git clone --depth 1 --branch "${BRANCH:-main}" "https://x-access-token:${GH_PUSH_FALLBACK:-}@github.com/${REPO}.git" workclone \
+         || die "clone failed: $REPO@$BRANCH"; }
   # BismiLLAH (7 Rojab 1448 AH): the vendor/ engine submodules (Birr COS2 +
   # Lightbase) ride along with any repo that declares them — the internal
   # services builds need their sources in the upload tarball.
@@ -325,9 +334,16 @@ print(dep.get('id') or dep.get('deploymentId') or '')")
     # Response values for KEY/SECRET/TOKEN/HASH/PASSWORD fields are masked to last-4
     # before printing AND before the result is committed.
     M="${API_METHOD:-GET}"; P="${API_PATH:-/v1/projects}"
-    curl -s -m 60 -X "$M" -H "Authorization: Bearer $NF_TOKEN_CALL" -H "Content-Type: application/json" \
-      ${BODY64:+-d "$(printf '%s' "$BODY64" | base64 -d 2>/dev/null)"} \
-      "https://api.northflank.com$P" > /tmp/nf.json 2>&1 || true
+    if [ -z "${BODY64:-}" ] && [ -n "${NF_BODY:-}" ]; then
+      # 10 Rojab 1448 AH: create/patch bodies ride the encrypted NF_BODY secret
+      # (the repo is PUBLIC — secret values must never ride dispatch inputs).
+      curl -s -m 120 -X "$M" -H "Authorization: Bearer $NF_TOKEN_CALL" -H "Content-Type: application/json" \
+        -d "$NF_BODY" "https://api.northflank.com$P" > /tmp/nf.json 2>&1 || true
+    else
+      curl -s -m 120 -X "$M" -H "Authorization: Bearer $NF_TOKEN_CALL" -H "Content-Type: application/json" \
+        ${BODY64:+-d "$(printf '%s' "$BODY64" | base64 -d 2>/dev/null)"} \
+        "https://api.northflank.com$P" > /tmp/nf.json 2>&1 || true
+    fi
     python3 - /tmp/nf.json <<'PY' > /tmp/nf_masked.json 2>&1
 import json, sys, re
 raw = open(sys.argv[1]).read()
@@ -335,7 +351,7 @@ try:
     d = json.loads(raw)
 except Exception:
     print(raw[:6000]); raise SystemExit
-SENS = re.compile(r'(KEY|SECRET|TOKEN|HASH|PASSWORD|CREDENTIAL|PASS)', re.I)
+SENS = re.compile(r'(KEY|SECRET|TOKEN|HASH|PASSWORD|CREDENTIAL|PASS|ENV|VARIABLE|BOT|BOTS)', re.I)
 def walk(o):
     if isinstance(o, dict):
         out = {}
