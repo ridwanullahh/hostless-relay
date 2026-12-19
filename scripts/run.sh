@@ -140,6 +140,52 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  mcp-discover)
+    # 10 Rojab 1448 AH — full OAuth discovery on api.hostless.app from a fresh
+    # runner IP, then the MCP tool catalog via the client-credentials token.
+    say "oauth metadata:"
+    MET=$(curl -s -m 30 "https://api.hostless.app/.well-known/oauth-authorization-server")
+    printf '%s' "$MET" | head -c 1200; echo
+    TOKEN_EP=$(printf '%s' "$MET" | python3 -c "import sys,json
+try: print(json.load(sys.stdin).get('token_endpoint',''))
+except Exception: print('')" 2>/dev/null || true)
+    echo "### token_endpoint: $TOKEN_EP"
+    [ -n "$TOKEN_EP" ] || { die "no token_endpoint in metadata"; }
+    TOKRES=$(curl -s -m 30 -X POST "$TOKEN_EP" \
+      -H "Content-Type: application/x-www-form-urlencoded" \
+      --data-urlencode "grant_type=client_credentials" \
+      --data-urlencode "client_id=$HL_MCP_CLIENT_ID" \
+      --data-urlencode "client_secret=$HL_MCP_CLIENT_SECRET" || true)
+    MASKED=$(printf '%s' "$TOKRES" | sed 's/"access_token":"[^"]*"/"access_token":"***"/g' | head -c 300)
+    echo "[oauth-res] $MASKED"
+    AT=$(printf '%s' "$TOKRES" | python3 -c "import sys,json
+try: print(json.load(sys.stdin).get('access_token',''))
+except Exception: print('')" 2>/dev/null || true)
+    [ -n "$AT" ] || die "oauth failed"
+    echo "### oauth ok, token length ${#AT}" >> "$SUM"
+    HDRS=(-H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -H "Authorization: Bearer $AT")
+    curl -s -m 45 -D /tmp/mh.txt -X POST "https://mcp.hostless.app/mcp" "${HDRS[@]}" --data-raw '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"relay","version":"1.0"}}}' > /tmp/init.out || true
+    SID=$(grep -i "^mcp-session-id:" /tmp/mh.txt | sed 's/^[^:]*: *//' | tr -d '\r\n')
+    [ -n "$SID" ] && echo "### mcp session ok" >> "$SUM"
+    curl -s -m 45 -X POST "https://mcp.hostless.app/mcp" ${SID:+-H "Mcp-Session-Id: $SID"} "${HDRS[@]}" --data-raw '{"jsonrpc":"2.0","method":"notifications/initialized"}' > /dev/null || true
+    TOOLS=$(curl -s -m 60 -X POST "https://mcp.hostless.app/mcp" ${SID:+-H "Mcp-Session-Id: $SID"} "${HDRS[@]}" --data-raw '{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
+    if printf '%s' "$TOOLS" | grep -q "^data:"; then TOOLS=$(printf '%s' "$TOOLS" | sed -n 's/^data: //p' | tail -1); fi
+    printf '%s' "$TOOLS" > /tmp/tools.json
+    python3 - <<'PY'
+import json
+try:
+    d = json.load(open('/tmp/tools.json'))
+    tools = d.get('result', {}).get('tools', [])
+    out = [{'name': t['name'], 'description': (t.get('description') or '')[:200], 'schema': t.get('inputSchema')} for t in tools]
+    json.dump({'tools': out}, open('/tmp/cat.json', 'w'))
+    print(f"### MCP tools: {len(tools)}")
+    for t in tools: print(f"- {t['name']}")
+except Exception as e:
+    print(f"### tools parse: {e}")
+PY
+    write_result mcp-discover /tmp/cat.json
+    ;;
+
   swap-finish-5)
     # 10 Rojab 1448 AH — r1 on the AlHaneef account via SOURCE UPLOAD
     # (hostless deploy --from-directory), bypassing the account-level GitHub
