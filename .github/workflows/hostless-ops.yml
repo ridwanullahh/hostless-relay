@@ -119,6 +119,9 @@ jobs:
           FLEET_ENVS: ${{ secrets.FLEET_ENVS }}
           ENV_PATCH: ${{ secrets.ENV_PATCH }}
           NF_TOKEN_CALL: ${{ secrets.NF_TOKEN_LINKME }}
+          NF_TOKEN_ALPHA: ${{ secrets.NF_TOKEN_ALPHA }}
+          HL_MCP_CLIENT_ID: ${{ secrets.HL_MCP_CLIENT_ID }}
+          HL_MCP_CLIENT_SECRET: ${{ secrets.HL_MCP_CLIENT_SECRET }}
           NF_PATCH: ${{ secrets.NF_FLW_PATCH }}
           NF_BODY: ${{ secrets.NF_BODY }}
           GH_PUSH_FALLBACK: ${{ github.token }}

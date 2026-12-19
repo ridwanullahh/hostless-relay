@@ -140,6 +140,61 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  hl-mcp-probe)
+    # 10 Rojab 1448 AH — OAuth client_credentials on the Hostless auth server,
+    # then drive the MCP (mcp.hostless.app) with the Bearer token and dump the
+    # tool catalog. Client creds arrive via secrets; the token is never printed.
+    [ -n "${HL_MCP_CLIENT_ID:-}" ] || die "HL_MCP_CLIENT_ID missing"
+    say "oauth client_credentials exchange (AlHaneef account)"
+    TOKRES=$(curl -s -m 30 -X POST "https://api.hostless.app/oauth/token" \
+      -H "Content-Type: application/x-www-form-urlencoded" \
+      --data-urlencode "grant_type=client_credentials" \
+      --data-urlencode "client_id=$HL_MCP_CLIENT_ID" \
+      --data-urlencode "client_secret=$HL_MCP_CLIENT_SECRET" || true)
+    AT=$(printf '%s' "$TOKRES" | python3 -c "import sys,json
+try: print(json.load(sys.stdin).get('access_token',''))
+except Exception: print('')" 2>/dev/null || true)
+    [ -n "$AT" ] || { echo "### oauth failed: $(printf '%s' "$TOKRES" | head -c 200)" >> "$SUM"; die "oauth token exchange failed"; }
+    echo "### oauth ok (token length ${#AT})" >> "$SUM"
+    say "MCP initialize + tools/list"
+    SESSFILE=/tmp/mcp_session.txt
+    mcp_call() { # $1 = json-rpc payload; prints raw response body
+      HDRS=(-H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -H "Authorization: Bearer $AT")
+      [ -s "$SESSFILE" ] && HDRS+=(-H "Mcp-Session-Id: $(cat "$SESSFILE")")
+      curl -s -m 45 -D /tmp/mcp_h.txt -X POST "https://mcp.hostless.app/mcp" "${HDRS[@]}" --data-raw "$1"
+    }
+    INIT=$(mcp_call '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"relay","version":"1.0"}}}')
+    SID=$(grep -i "^mcp-session-id:" /tmp/mcp_h.txt | sed 's/^[^:]*: *//' | tr -d '\r\n')
+    [ -n "$SID" ] && printf '%s' "$SID" > "$SESSFILE"
+    echo "### session: ${SID:0:8}..." >> "$SUM"
+    mcp_call '{"jsonrpc":"2.0","method":"notifications/initialized"}' > /dev/null || true
+    TOOLS=$(mcp_call '{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
+    if printf '%s' "$TOOLS" | grep -q "^data:"; then
+      TOOLS=$(printf '%s' "$TOOLS" | sed -n 's/^data: //p' | tail -1)
+    fi
+    printf '%s' "$TOOLS" > /tmp/mcp_tools.json
+    python3 - <<'PY' >> "$SUM" 2>/dev/null || head -c 400 /tmp/mcp_tools.json >> "$SUM"
+import json
+d = json.load(open('/tmp/mcp_tools.json'))
+tools = d.get('result', {}).get('tools', [])
+print(f"\n### MCP tools ({len(tools)}):")
+for t in tools:
+    req = list((t.get('inputSchema') or {}).get('required', []))
+    print(f"- {t['name']} required={req}")
+PY
+    python3 - <<'PY' || true
+import json
+try:
+    d = json.load(open('/tmp/mcp_tools.json'))
+    tools = [{'name': t['name'], 'description': (t.get('description') or '')[:150],
+              'schema': t.get('inputSchema')} for t in d.get('result', {}).get('tools', [])]
+    json.dump({'tools': tools}, open('/tmp/mcp_cat.json', 'w'))
+except Exception as e:
+    json.dump({'error': str(e)}, open('/tmp/mcp_cat.json', 'w'))
+PY
+    write_result hl-mcp-probe /tmp/mcp_cat.json
+    ;;
+
   swap-r1)
     # 10 Rojab 1448 AH — owner-mandated swap: move BirrStack r1 from Northflank
     # to Hostless (same 512MB class) BEFORE the r1 slot is freed for BirrCOS2.
