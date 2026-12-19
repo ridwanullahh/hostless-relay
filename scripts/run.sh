@@ -169,7 +169,7 @@ cands = [
 for c in cands:
     print(json.dumps(c)); break
 PY
-    code=$(curl -s -o /tmp/capp.json -m 30 -w "%{http_code}" -X POST -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALHANEEF" -H "Content-Type: application/json" "https://api.hostless.cloud/v1/apps" --data-raw @/tmp/body.json)
+    code=$(curl -s -o /tmp/capp.json -m 30 -w "%{http_code}" -X POST -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALHANEEF" -H "Content-Type: application/json" "https://api.hostless.cloud/v1/apps" --data @/tmp/body.json)
     echo "  POST /v1/apps -> $code $(head -c 200 /tmp/capp.json)"
     if [ "$code" != "200" ] && [ "$code" != "201" ] && [ "$code" != "202" ]; then
       # try the remaining variants
@@ -184,7 +184,7 @@ cands = [
 ]
 print(json.dumps(cands[v - 1]))
 PY
-        code=$(curl -s -o /tmp/capp.json -m 30 -w "%{http_code}" -X POST -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALHANEEF" -H "Content-Type: application/json" "https://api.hostless.cloud/v1/apps" --data-raw @/tmp/body.json)
+        code=$(curl -s -o /tmp/capp.json -m 30 -w "%{http_code}" -X POST -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALHANEEF" -H "Content-Type: application/json" "https://api.hostless.cloud/v1/apps" --data @/tmp/body.json)
         echo "  variant $V -> $code $(head -c 200 /tmp/capp.json)"
         { [ "$code" = "200" ] || [ "$code" = "201" ] || [ "$code" = "202" ]; } && break
       done
