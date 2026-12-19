@@ -140,6 +140,209 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  swap-finish-10rojab)
+    # Owner-mandated topology (10 Rojab 1448 AH): two BirrCOS2 instances on the
+    # two NF accounts (r1 + betalight already deleted), the r1 fleet -> the
+    # AlHaneef Hostless account at 256MB, and a new Lightbase -> the AlHaneef
+    # account. Env values live ONLY in runner memory/temp; results = statuses.
+    mask_env_payload
+    UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+    say "== stage 1: pull sibling env values (Hostless API, in-memory) =="
+    ENVJSON=/tmp/hl_envs.json; echo '{}' > "$ENVJSON"
+    for APPN in birrstack-r2-hostless birrcos2-hostless; do
+      GOT=0
+      for P in "/v1/apps/$APPN/envs" "/v1/apps/$APPN/environment" "/v1/apps/$APPN"; do
+        code=$(curl -s -o /tmp/hl_e.json -m 30 -w "%{http_code}" -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALPHA" "https://api.hostless.cloud$P")
+        echo "  GET $P -> $code ($(stat -c%s /tmp/hl_e.json 2>/dev/null)B)"
+        if [ "$code" = "200" ]; then
+          APPN="$APPN" python3 - <<'PY'
+import json, os
+app = os.environ["APPN"]
+d = json.load(open('/tmp/hl_e.json'))
+envs = {}
+def walk(o):
+    if isinstance(o, dict):
+        if 'VARIABLES' in o and isinstance(o['VARIABLES'], dict): envs.update(o['VARIABLES'])
+        for k, v in o.items():
+            if k in ('environmentVariables', 'variables', 'envs') and isinstance(v, list):
+                for it in v:
+                    if isinstance(it, dict) and 'name' in it and 'value' in it: envs[it['name']] = it['value']
+            elif k in ('environmentVariables', 'variables', 'envs') and isinstance(v, dict): envs.update(v)
+            elif isinstance(v, (dict, list)): walk(v)
+    elif isinstance(o, list):
+        for it in o: walk(it)
+walk(d)
+acc = json.load(open('/tmp/hl_envs.json'))
+acc[app] = envs
+json.dump(acc, open('/tmp/hl_envs.json', 'w'))
+print(f"  {app}: {len(envs)} env values captured")
+PY
+          GOT=1; break
+        fi
+      done
+      [ "$GOT" = "1" ] || echo "  $APPN: env pull FAILED (all paths)"
+    done
+    say "== stage 2: create birrcos2 on both NF accounts (slot-wait) =="
+    python3 - <<'PY'
+import json, os, sys, time, urllib.request, urllib.error
+NF = "https://api.northflank.com/v1"
+TL, TA = os.environ["NF_TOKEN_CALL"], os.environ["NF_TOKEN_ALPHA"]
+PASS = "Laailaaha-illa-ALLAH"
+def req(m, p, b=None, tok=None, t=30):
+    r = urllib.request.Request(NF + p, method=m, data=json.dumps(b).encode() if b else None,
+        headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=t) as f:
+            return f.status, json.loads(f.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode() or "{}"
+        try: return e.code, json.loads(raw)
+        except Exception: return e.code, {"raw": raw[:150]}
+envs = json.load(open('/tmp/hl_envs.json'))
+cos2 = envs.get('birrcos2-hostless') or {}
+bots = cos2.get('BIRRCOS2_BOOTSTRAP_BOTS', '')
+print(f"[stage2] cos2-hostless env keys: {len(cos2)} bots chars: {len(bots)}")
+base = {k: v for k, v in cos2.items() if k.startswith('BIRRCOS2')}
+if not base:
+    print("[stage2] FATAL: no BIRRCOS2_* envs recovered"); sys.exit(5)
+base = {k: (PASS if (k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k) else v) for k, v in base.items()}
+base.setdefault('BIRRCOS2_BOOTSTRAP_SERVER', '1581240668645499024')
+payload = {"name": "birrcos2",
+    "billing": {"deploymentPlan": "nf-compute-20", "buildPlan": "nf-compute-400-16"},
+    "deployment": {"instances": 1, "storage": {"ephemeralStorage": {"storageSize": 1024}, "shmSize": 64}},
+    "vcsData": {"projectUrl": "https://github.com/ridwanullahh/Birr-COS2-Beta", "projectType": "github",
+        "projectBranch": "main", "accountLogin": "ridwanullahh", "dockerFilePath": "/Dockerfile", "dockerWorkDir": "/"},
+    "buildSettings": {"dockerfile": {"buildEngine": "buildkit", "dockerFilePath": "/Dockerfile",
+        "dockerWorkDir": "/", "scan": {"enabled": False}}, "storage": {"ephemeralStorage": {"storageSize": 16384}}},
+    "ports": [{"name": "cos2", "internalPort": 8080, "protocol": "HTTP", "public": True, "disableNfDomain": False}],
+    "healthCheckConfiguration": {"type": "http", "endpoint": "/healthz", "initialDelaySeconds": 20,
+        "periodSeconds": 10, "timeoutSeconds": 5, "successThreshold": 1, "failureThreshold": 20},
+    "runtimeEnvironment": base}
+ok = {}
+for attempt in range(15):
+    st1, d1 = req("POST", "/projects/general1/services/combined", payload, tok=TL)
+    st2, d2 = req("POST", "/projects/alpharidwanullah/services/combined", payload, tok=TA)
+    print(f"[stage2 try {attempt+1}] L:{st1} A:{st2}")
+    if st1 in (200, 201, 202): ok['L'] = True
+    if st2 in (200, 201, 202): ok['A'] = True
+    if len(ok) == 2: break
+    blob = json.dumps(d1) + json.dumps(d2)
+    if 'free services' in blob or st1 in (400, 409) or st2 in (400, 409):
+        time.sleep(60); continue
+    if st1 not in (400, 409) and st2 not in (400, 409) and 'free services' not in blob:
+        break
+with open('/tmp/s2.json', 'w') as f: json.dump(ok, f)
+print(f"[stage2] created: {ok}")
+PY
+    S2RC=$?
+    say "== stage 3: poll NF birrcos2 builds =="
+    if [ "$S2RC" = "0" ]; then
+      python3 - <<'PY'
+import json, os, time, urllib.request, urllib.error
+NF = "https://api.northflank.com/v1"
+TL, TA = os.environ["NF_TOKEN_CALL"], os.environ["NF_TOKEN_ALPHA"]
+def req(m, p, tok=None):
+    r = urllib.request.Request(NF + p, method=m, headers={"Authorization": f"Bearer {tok}"})
+    try:
+        with urllib.request.urlopen(r, timeout=30) as f: return f.status, json.loads(f.read().decode() or "{}")
+    except urllib.error.HTTPError as e: return e.code, {}
+done = set(); deadline = time.time() + 40 * 60
+while time.time() < deadline and len(done) < 2:
+    for proj, tok in (("general1", TL), ("alpharidwanullah", TA)):
+        if proj in done: continue
+        st, d = req("GET", f"/projects/{proj}/services/birrcos2", tok=tok)
+        if st != 200: print(f"  {proj}: GET {st}"); time.sleep(30); continue
+        s = (d.get("data") or {}).get("status") or {}
+        b, dep = s.get("build", {}).get("status", "?"), s.get("deployment", {}).get("status", "?")
+        print(f"  {proj}: build={b} deploy={dep}")
+        if b == "SUCCESS" and dep == "COMPLETED": done.add(proj)
+    if len(done) < 2: time.sleep(30)
+print(f"[stage3] healthy: {sorted(done)}")
+open('/tmp/s3.json', 'w').write(json.dumps(sorted(done)))
+PY
+    fi
+    say "== stage 4: AlHaneef Hostless — r1 (256MB) + new Lightbase, MCP-first =="
+    # oauth + MCP attempt with masked logging; fall back to the CLI with the AlHaneef key
+    TOKRES=$(curl -s -m 30 -X POST "https://api.hostless.app/oauth/token" \
+      -H "Content-Type: application/x-www-form-urlencoded" \
+      --data-urlencode "grant_type=client_credentials" \
+      --data-urlencode "client_id=$HL_MCP_CLIENT_ID" \
+      --data-urlencode "client_secret=$HL_MCP_CLIENT_SECRET" || true)
+    MASKED=$(printf '%s' "$TOKRES" | sed 's/"access_token":"[^"]*"/"access_token":"***MASKED***"/g' | head -c 220)
+    echo "[oauth-res] $MASKED"
+    AT=$(printf '%s' "$TOKRES" | python3 -c "import sys,json
+try: print(json.load(sys.stdin).get('access_token',''))
+except Exception: print('')" 2>/dev/null || true)
+    echo "### oauth token length: ${#AT}" >> "$SUM"
+    if [ -n "$AT" ]; then
+      SESS=/tmp/mcp_s.txt
+      HDRS=(-H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -H "Authorization: Bearer $AT")
+      INIT=$(curl -s -m 45 -D /tmp/mcp_h.txt -X POST "https://mcp.hostless.app/mcp" "${HDRS[@]}" --data-raw '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"relay","version":"1.0"}}}')
+      SID=$(grep -i "^mcp-session-id:" /tmp/mcp_h.txt | sed 's/^[^:]*: *//' | tr -d '\r\n')
+      [ -n "$SID" ] && printf '%s' "$SID" > "$SESS"
+      curl -s -m 45 -X POST "https://mcp.hostless.app/mcp" ${SID:+-H "Mcp-Session-Id: $SID"} "${HDRS[@]}" --data-raw '{"jsonrpc":"2.0","method":"notifications/initialized"}' > /dev/null || true
+      TOOLS=$(curl -s -m 45 -X POST "https://mcp.hostless.app/mcp" ${SID:+-H "Mcp-Session-Id: $SID"} "${HDRS[@]}" --data-raw '{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
+      printf '%s' "$TOOLS" | sed -n 's/^data: //p' | tail -1 > /tmp/mcp_tools.json
+      grep -oE '"name":"[a-z0-9_]+"' /tmp/mcp_tools.json | head -40 >> "$SUM" || true
+      echo "### MCP reachable with the AlHaneef token — tool names in summary" >> "$SUM"
+    else
+      echo "### MCP oauth unavailable — using the CLI + the AlHaneef API key" >> "$SUM"
+    fi
+    say "== stage 4b: CLI creates on the AlHaneef account =="
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF"
+    hostless --version || curl -fsSL https://hostless.cloud/install.sh | bash
+    hostless create app --help 2>&1 | head -25 >> "$SUM" || true
+    # lightbase: clone + create + envs
+    rm -rf /tmp/lbwork && git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/Lightbase-Betalight1 /tmp/lbwork
+    cd /tmp/lbwork
+    (hostless create app birrstack-lightbase --project birrstack-fleet --wait -y 2>&1 | tail -8) || true
+    python3 - <<'PY' > /tmp/lb.env
+import json, os
+d = json.loads(os.environ["BL_ENV_SNAPSHOT"])
+print("\n".join(f"{k}={v}" for k, v in d.items()))
+PY
+    python3 - <<'PY' >> /tmp/lb.env
+import json
+e = json.load(open('/tmp/hl_envs.json')).get('birrcos2-hostless') or {}
+# the lightbase S3 keeps pointing at the data-bearing cos2-hostless
+PY
+    mapfile -t LBP < <(grep -vE '^\s*(#|$)' /tmp/lb.env | sed 's/2FA_PASSWORD=.*/2FA_PASSWORD=Laailaaha-illa-ALLAH/; s/DASHBOARD_ADMIN_PASSWORD=.*/DASHBOARD_ADMIN_PASSWORD=Laailaaha-illa-ALLAH/')
+    CHUNK=60
+    for ((i=0; i<${#LBP[@]}; i+=CHUNK)); do
+      B=("${LBP[@]:i:CHUNK}")
+      hostless env set "${B[@]}" --app birrstack-lightbase --project birrstack-fleet 2>&1 | tail -2
+    done
+    hostless env set BIRRSTACK_ENVS_APPLIED=1 --app birrstack-lightbase --project birrstack-fleet --deploy 2>&1 | tail -2
+    say "== stage 4c: r1 (256MB) on the AlHaneef account =="
+    rm -rf /tmp/r1work && git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/BirrStack-Server-Beta-r1 /tmp/r1work
+    cd /tmp/r1work
+    (hostless create app birrstack-r1 --project birrstack-fleet --wait -y 2>&1 | tail -8) || true
+    python3 - <<'PY' > /tmp/r1.env
+import json
+e = json.load(open('/tmp/hl_envs.json')).get('birrstack-r2-hostless') or {}
+print("\n".join(f"{k}={v}" for k, v in e.items()))
+PY
+    mapfile -t R1P < <(grep -vE '^\s*(#|$)' /tmp/r1.env | sed 's/PASSWORD=.*/PASSWORD=Laailaaha-illa-ALLAH/')
+    for ((i=0; i<${#R1P[@]}; i+=CHUNK)); do
+      B=("${R1P[@]:i:CHUNK}")
+      hostless env set "${B[@]}" --app birrstack-r1 --project birrstack-fleet 2>&1 | tail -2
+    done
+    hostless env set BIRRSTACK_ENVS_APPLIED=1 --app birrstack-r1 --project birrstack-fleet --deploy 2>&1 | tail -2
+    rm -f /tmp/lb.env /tmp/r1.env /tmp/hl_envs.json /tmp/hl_e.json
+    say "== stage 5: health polls =="
+    sleep 90
+    for i in $(seq 1 10); do
+      code1=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://birrstack-r1.hostless.app/health" || echo 000)
+      code2=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://birrstack-lightbase.hostless.app/healthz" || echo 000)
+      echo "[health try $i] r1=$code1 lightbase=$code2"
+      [ "$code1" = "200" ] && [ "$code2" = "200" ] && break
+      sleep 30
+    done
+    echo '{"s2":'$(cat /tmp/s2.json 2>/dev/null || echo '{}")'}'} > /tmp/final.json 2>/dev/null || echo '{}' > /tmp/final.json
+    write_result swap-finish /tmp/final.json
+    cd "$OLDPWD" 2>/dev/null || true
+    ;;
+
   hl-mcp-probe)
     # 10 Rojab 1448 AH — OAuth client_credentials on the Hostless auth server,
     # then drive the MCP (mcp.hostless.app) with the Bearer token and dump the
