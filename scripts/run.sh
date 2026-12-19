@@ -140,6 +140,167 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  swap-finish-2)
+    # 10 Rojab 1448 AH — decode the relay's own secret payloads in-memory
+    # (FLEET_ENVS / ENV_PATCH = the owner's established values source), then:
+    # create birrcos2 on BOTH NF accounts, retry the r1 on the AlHaneef
+    # Hostless account, verify the live birrstack-lightbase. Statuses only.
+    mask_env_payload
+    say "== decode secret payloads =="
+    python3 - <<'PY'
+import json, os, base64, gzip
+out = {}
+for name in ('FLEET_ENVS', 'ENV_PATCH'):
+    raw = os.environ.get(name, '')
+    if not raw: continue
+    try:
+        d = json.loads(raw)
+    except Exception:
+        continue
+    if isinstance(d, dict):
+        for app, pay in d.items():
+            if not pay: continue
+            try:
+                txt = gzip.decompress(base64.b64decode(pay)).decode()
+                envs = {}
+                for line in txt.splitlines():
+                    line = line.strip()
+                    if line and not line.startswith('#') and '=' in line:
+                        k, v = line.split('=', 1)
+                        envs[k.strip()] = v
+                out[app] = envs
+            except Exception as e:
+                print(f"  decode {name}/{app}: {e}")
+    elif isinstance(d, list):
+        pass
+json.dump(out, open('/tmp/decoded.json', 'w'))
+for app, envs in out.items():
+    print(f"  {app}: {len(envs)} env values")
+PY
+    say "== stage A: create birrcos2 on both NF accounts =="
+    python3 - <<'PY'
+import json, os, sys, time, urllib.request, urllib.error
+NF = "https://api.northflank.com/v1"
+TL, TA = os.environ["NF_TOKEN_CALL"], os.environ["NF_TOKEN_ALPHA"]
+PASS = "Laailaaha-illa-ALLAH"
+def req(m, p, b=None, tok=None, t=30):
+    r = urllib.request.Request(NF + p, method=m, data=json.dumps(b).encode() if b else None,
+        headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=t) as f:
+            return f.status, json.loads(f.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode() or "{}"
+        try: return e.code, json.loads(raw)
+        except Exception: return e.code, {"raw": raw[:150]}
+dec = json.load(open('/tmp/decoded.json'))
+# pick the map carrying the COS2 engine envs (BIRRCOS2_*)
+best, bestn = None, 0
+for app, envs in dec.items():
+    n = sum(1 for k in envs if k.startswith('BIRRCOS2'))
+    if n > bestn: best, bestn = envs, n
+if best is None:
+    print("[stageA] FATAL: no BIRRCOS2_* envs in the decoded payloads"); sys.exit(5)
+base = {k: v for k, v in best.items() if k.startswith('BIRRCOS2')}
+base = {k: (PASS if (k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k) else v) for k, v in base.items()}
+base.setdefault('BIRRCOS2_BOOTSTRAP_SERVER', '1581240668645499024')
+bots = json.loads(base.get('BIRRCOS2_BOOTSTRAP_BOTS', '[]'))
+print(f"[stageA] BIRRCOS2 envs: {len(base)}, bots: {len(bots)}")
+payload = {"name": "birrcos2",
+    "billing": {"deploymentPlan": "nf-compute-20", "buildPlan": "nf-compute-400-16"},
+    "deployment": {"instances": 1, "storage": {"ephemeralStorage": {"storageSize": 1024}, "shmSize": 64}},
+    "vcsData": {"projectUrl": "https://github.com/ridwanullahh/Birr-COS2-Beta", "projectType": "github",
+        "projectBranch": "main", "accountLogin": "ridwanullahh", "dockerFilePath": "/Dockerfile", "dockerWorkDir": "/"},
+    "buildSettings": {"dockerfile": {"buildEngine": "buildkit", "dockerFilePath": "/Dockerfile",
+        "dockerWorkDir": "/", "scan": {"enabled": False}}, "storage": {"ephemeralStorage": {"storageSize": 16384}}},
+    "ports": [{"name": "cos2", "internalPort": 8080, "protocol": "HTTP", "public": True, "disableNfDomain": False}],
+    "healthCheckConfiguration": {"type": "http", "endpoint": "/healthz", "initialDelaySeconds": 20,
+        "periodSeconds": 10, "timeoutSeconds": 5, "successThreshold": 1, "failureThreshold": 20},
+    "runtimeEnvironment": base}
+ok = {}
+for attempt in range(15):
+    st1, d1 = req("POST", "/projects/general1/services/combined", payload, tok=TL)
+    st2, d2 = req("POST", "/projects/alpharidwanullah/services/combined", payload, tok=TA)
+    print(f"[stageA try {attempt+1}] L:{st1} A:{st2} {json.dumps(d1)[:80]} {json.dumps(d2)[:80]}")
+    if st1 in (200, 201, 202): ok['general1'] = True
+    if st2 in (200, 201, 202): ok['alpharidwanullah'] = True
+    if len(ok) == 2: break
+    time.sleep(60)
+json.dump(ok, open('/tmp/sa.json', 'w'))
+print(f"[stageA] created: {ok}")
+PY
+    say "== stage B: poll NF birrcos2 builds =="
+    python3 - <<'PY'
+import json, os, time, urllib.request, urllib.error
+NF = "https://api.northflank.com/v1"
+TL, TA = os.environ["NF_TOKEN_CALL"], os.environ["NF_TOKEN_ALPHA"]
+def req(m, p, tok=None):
+    r = urllib.request.Request(NF + p, method=m, headers={"Authorization": f"Bearer {tok}"})
+    try:
+        with urllib.request.urlopen(r, timeout=30) as f: return f.status, json.loads(f.read().decode() or "{}")
+    except urllib.error.HTTPError as e: return e.code, {}
+done = set(); deadline = time.time() + 35 * 60
+while time.time() < deadline and len(done) < 2:
+    for proj, tok in (("general1", TL), ("alpharidwanullah", TA)):
+        if proj in done: continue
+        st, d = req("GET", f"/projects/{proj}/services/birrcos2", tok=tok)
+        if st != 200: print(f"  {proj}: GET {st}"); time.sleep(30); continue
+        s = (d.get("data") or {}).get("status") or {}
+        b, dep = s.get("build", {}).get("status", "?"), s.get("deployment", {}).get("status", "?")
+        print(f"  {proj}: build={b} deploy={dep}")
+        if b == "SUCCESS" and dep == "COMPLETED": done.add(proj)
+    if len(done) < 2: time.sleep(30)
+print(f"[stageB] healthy: {sorted(done)}")
+json.dump(sorted(done), open('/tmp/sb.json', 'w'))
+PY
+    say "== stage C: r1 (256MB) on the AlHaneef Hostless account =="
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF"
+    command -v hostless >/dev/null || curl -fsSL https://hostless.cloud/install.sh | bash
+    rm -rf /tmp/r1work && git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/BirrStack-Server-Beta-r1 /tmp/r1work
+    cd /tmp/r1work
+    hostless create app birrstack-r1 --project birrstack-fleet --wait -y 2>&1 | tail -15 || true
+    python3 - <<'PY' > /tmp/r1.env
+import json
+dec = json.load(open('/tmp/decoded.json'))
+best, bestn = {}, 0
+for app, envs in dec.items():
+    n = len(envs)
+    if n > bestn and not any(k.startswith('BIRRCOS2') for k in envs): best, bestn = envs, n
+for k, v in best.items():
+    if k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k: v = 'Laailaaha-illa-ALLAH'
+    print(f"{k}={v}")
+PY
+    WC=$(wc -l < /tmp/r1.env); echo "[stageC] r1 env lines: $WC"
+    if [ "$WC" -gt 50 ]; then
+      mapfile -t R1P < <(grep -vE '^\s*(#|$)' /tmp/r1.env)
+      CHUNK=60
+      for ((i=0; i<${#R1P[@]}; i+=CHUNK)); do
+        B=("${R1P[@]:i:CHUNK}")
+        hostless env set "${B[@]}" --app birrstack-r1 --project birrstack-fleet 2>&1 | tail -2
+      done
+      hostless env set BIRRSTACK_ENVS_APPLIED=1 --app birrstack-r1 --project birrstack-fleet --deploy 2>&1 | tail -2
+    fi
+    rm -f /tmp/r1.env /tmp/decoded.json
+    say "== stage D: health polls =="
+    sleep 90
+    for i in $(seq 1 8); do
+      code1=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "Mozilla/5.0 Chrome/126" "https://birrstack-r1.hostless.app/health" || echo 000)
+      code2=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "Mozilla/5.0 Chrome/126" "https://birrstack-lightbase.hostless.app/healthz" || echo 000)
+      echo "[health try $i] r1=$code1 lightbase=$code2"
+      [ "$code1" = "200" ] && break
+      sleep 30
+    done
+    python3 - <<'PY' > /tmp/final.json || true
+import json
+s = {}
+for f, k in (('/tmp/sa.json', 'nf_created'), ('/tmp/sb.json', 'nf_healthy')):
+    try: s[k] = json.load(open(f))
+    except Exception: s[k] = [] if 'healthy' in k else {}
+json.dump(s, open('/tmp/final.json', 'w'))
+PY
+    write_result swap-finish-2 /tmp/final.json
+    ;;
+
   swap-finish-10rojab)
     # Owner-mandated topology (10 Rojab 1448 AH): two BirrCOS2 instances on the
     # two NF accounts (r1 + betalight already deleted), the r1 fleet -> the
