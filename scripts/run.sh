@@ -146,7 +146,14 @@ case "$OP" in
     # tool catalog. Client creds arrive via secrets; the token is never printed.
     [ -n "${HL_MCP_CLIENT_ID:-}" ] || die "HL_MCP_CLIENT_ID missing"
     say "oauth client_credentials exchange (AlHaneef account)"
-    TOKRES=$(curl -s -m 30 -X POST "https://api.hostless.app/oauth/token" \
+    # discover the real token endpoint from the auth-server metadata
+    METADATA=$(curl -s -m 30 "https://api.hostless.app/.well-known/oauth-authorization-server" || true)
+    TOKEN_EP=$(printf '%s' "$METADATA" | python3 -c "import sys,json
+try: print(json.load(sys.stdin).get('token_endpoint',''))
+except Exception: print('')" 2>/dev/null || true)
+    [ -n "$TOKEN_EP" ] || TOKEN_EP="https://api.hostless.app/oauth/token"
+    echo "### token_endpoint: $TOKEN_EP" >> "$SUM"
+    TOKRES=$(curl -s -m 30 -X POST "$TOKEN_EP" \
       -H "Content-Type: application/x-www-form-urlencoded" \
       --data-urlencode "grant_type=client_credentials" \
       --data-urlencode "client_id=$HL_MCP_CLIENT_ID" \
