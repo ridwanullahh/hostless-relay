@@ -140,6 +140,118 @@ case "$OP" in
     write_result env-set /tmp/r2.json
     ;;
 
+  swap-finish-7)
+    # 10 Rojab 1448 AH — blank-app create with gitPlatform=Hostless (the
+    # schema the API demands), then source upload, envs, health.
+    mask_env_payload
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF"
+    export UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+    command -v hostless >/dev/null || curl -fsSL https://hostless.cloud/install.sh | bash
+    curl -s -m 30 -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALHANEEF" "https://api.hostless.cloud/v1/projects" -o /tmp/proj.json -w "projects: %{http_code}\n"
+    PID=$(python3 -c "
+import json
+try:
+    d=json.load(open('/tmp/proj.json'))
+    items=d.get('data',d) if isinstance(d,dict) else d
+    items=items.get('projects',items) if isinstance(items,dict) else items
+    for p in items: print(p.get('id','')); break
+except Exception: pass" 2>/dev/null || true)
+    echo "### project id: ${PID:-none}" >> "$SUM"
+    say "== create app with gitPlatform=Hostless =="
+    python3 - "$PID" <<'PY' > /tmp/body.json
+import json, sys
+pid = sys.argv[1]
+cands = [
+    {"name": "birrstack-r1", "projectId": pid, "gitPlatform": "Hostless"},
+    {"name": "birrstack-r1", "projectId": pid, "gitPlatform": "Hostless", "gitBranch": "main"},
+    {"name": "birrstack-r1", "projectId": pid, "gitPlatform": "Hostless", "gitRepo": "birrstack-r1", "gitBranch": "main"},
+]
+for c in cands:
+    print(json.dumps(c)); break
+PY
+    code=$(curl -s -o /tmp/capp.json -m 30 -w "%{http_code}" -X POST -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALHANEEF" -H "Content-Type: application/json" "https://api.hostless.cloud/v1/apps" --data-raw @/tmp/body.json)
+    echo "  POST /v1/apps -> $code $(head -c 200 /tmp/capp.json)"
+    if [ "$code" != "200" ] && [ "$code" != "201" ] && [ "$code" != "202" ]; then
+      # try the remaining variants
+      for V in 2 3; do
+        python3 - "$PID" "$V" <<'PY' > /tmp/body.json
+import json, sys
+pid, v = sys.argv[1], int(sys.argv[2])
+cands = [
+    {"name": "birrstack-r1", "projectId": pid, "gitPlatform": "Hostless"},
+    {"name": "birrstack-r1", "projectId": pid, "gitPlatform": "Hostless", "gitBranch": "main"},
+    {"name": "birrstack-r1", "projectId": pid, "gitPlatform": "Hostless", "gitRepo": "birrstack-r1", "gitBranch": "main"},
+]
+print(json.dumps(cands[v - 1]))
+PY
+        code=$(curl -s -o /tmp/capp.json -m 30 -w "%{http_code}" -X POST -A "$UA" -H "Authorization: Bearer $HL_TOKEN_ALHANEEF" -H "Content-Type: application/json" "https://api.hostless.cloud/v1/apps" --data-raw @/tmp/body.json)
+        echo "  variant $V -> $code $(head -c 200 /tmp/capp.json)"
+        { [ "$code" = "200" ] || [ "$code" = "201" ] || [ "$code" = "202" ]; } && break
+      done
+    fi
+    python3 - <<'PY'
+import json, os, base64, gzip
+out = {}
+for name in ('FLEET_ENVS', 'ENV_PATCH'):
+    raw = os.environ.get(name, '')
+    if not raw: continue
+    try: d = json.loads(raw)
+    except Exception: continue
+    if isinstance(d, dict):
+        for app, pay in d.items():
+            if not pay: continue
+            try:
+                txt = gzip.decompress(base64.b64decode(pay)).decode()
+                envs = {}
+                for line in txt.splitlines():
+                    line = line.strip()
+                    if line and not line.startswith('#') and '=' in line:
+                        k, v = line.split('=', 1); envs[k.strip()] = v
+                out[app] = envs
+            except Exception as e: print(f"  decode {name}/{app}: {e}")
+json.dump(out, open('/tmp/decoded.json', 'w'))
+for app, envs in out.items(): print(f"  {app}: {len(envs)}")
+PY
+    rm -rf /tmp/r1work && git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/BirrStack-Server-Beta-r1 /tmp/r1work
+    cd /tmp/r1work
+    say "== source upload deploy =="
+    hostless deploy --wait --from-directory . --app birrstack-r1 --project birrstack-alhaneef --timeout 900 > /tmp/dep.out 2>&1 || true
+    tail -12 /tmp/dep.out
+    python3 - <<'PY' > /tmp/r1.env
+import json
+dec = json.load(open('/tmp/decoded.json'))
+best, bestn = {}, 0
+for app, envs in dec.items():
+    n = len(envs)
+    if n > bestn and not any(k.startswith('BIRRCOS2') for k in envs): best, bestn = envs, n
+for k, v in best.items():
+    if k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k: v = 'Laailaaha-illa-ALLAH'
+    if k in ('FLEET_LIGHTBASE_BASE_URL', 'BIRCOS2_LIGHTBASE_BASE_URL') or k.endswith('_LIGHTBASE_BASE_URL'):
+        v = 'https://birrstack-lightbase.hostless.app'
+    print(f"{k}={v}")
+PY
+    WC=$(wc -l < /tmp/r1.env); echo "[stage] r1 env lines: $WC"
+    if [ "$WC" -gt 30 ]; then
+      mapfile -t R1P < <(grep -vE '^\s*(#|$)' /tmp/r1.env)
+      CHUNK=60
+      for ((i=0; i<${#R1P[@]}; i+=CHUNK)); do
+        B=("${R1P[@]:i:CHUNK}")
+        hostless env set "${B[@]}" --app birrstack-r1 --project birrstack-alhaneef 2>&1 | tail -2
+      done
+      hostless env set BIRRSTACK_ENVS_APPLIED=1 --app birrstack-r1 --project birrstack-alhaneef --deploy 2>&1 | tail -2
+    fi
+    rm -f /tmp/r1.env /tmp/decoded.json /tmp/dep.out /tmp/proj.json /tmp/capp.json /tmp/body.json
+    sleep 90
+    for i in $(seq 1 10); do
+      code1=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://birrstack-r1.hostless.app/health" || echo 000)
+      echo "[health try $i] r1=$code1"
+      [ "$code1" = "200" ] && break
+      sleep 30
+    done
+    echo '{"via":"hostless-git"}' > /tmp/final.json
+    write_result swap-finish-7 /tmp/final.json
+    ;;
+
   swap-finish-6)
     # 10 Rojab 1448 AH — r1 on the AlHaneef account: the OAuth is
     # authorization_code-only (no machine grant), so use the account API key
