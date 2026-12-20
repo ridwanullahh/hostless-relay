@@ -539,6 +539,54 @@ except Exception: print('unknown')")
     write_result linkme-birrstore-fix-11rojab /tmp/final.json
     ;;
 
+  airouter-combos-11rojab)
+    # 11 Rojab 1448 AH — configure the AIRouter combos on the live r5 fleet like
+    # a real operator: fleet sign-in (alpharidwanullah@gmail.com /
+    # Laailaaha-illa-ALLAH — signup first if the account is missing), register
+    # the two owner-provided openai-compatible providers as combos
+    # (apihub.agnes-ai.com and integrate.api.nvidia.com), then battle-test an
+    # end-to-end completion through /v1/chat/completions on a free model.
+    R5="https://birrstack-server-beta-r5-ridwanullah-863a3b46.cloud.mistral.run/airouter"
+    EMAIL="alpharidwanullah@gmail.com"; PASS="Laailaaha-illa-ALLAH"
+    echo "== login =="
+    TOK=$(curl -s -m 20 -X POST -H "Content-Type: application/json" "$R5/auth/login" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin)
+    print(d.get('token') or d.get('accessToken') or (d.get('data') or {}).get('token') or '')
+except Exception: pass")
+    if [ -z "$TOK" ]; then
+      echo "login failed — attempting signup"
+      curl -s -m 20 -X POST -H "Content-Type: application/json" "$R5/auth/signup" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\",\"name\":\"AlphaRIDWANULLAH\"}" | head -c 200; echo
+      TOK=$(curl -s -m 20 -X POST -H "Content-Type: application/json" "$R5/auth/login" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin)
+    print(d.get('token') or d.get('accessToken') or (d.get('data') or {}).get('token') or '')
+except Exception: pass")
+    fi
+    echo "jwt: $([ -n "$TOK" ] && echo yes || echo NO)"
+    if [ -n "$TOK" ]; then
+      echo "== providers =="
+      curl -s -m 20 -X POST -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" "$R5/admin/providers" \
+        -d '{"name":"agnes-ai","baseUrl":"https://apihub.agnes-ai.com/v1","apiKey":"sk-uC2G6EwWR4s8bfBHjnoDj9ubGVPZtVWuzTSQTuoyQkZUeEcE","enabled":true}' | head -c 200; echo
+      curl -s -m 20 -X POST -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" "$R5/admin/providers" \
+        -d '{"name":"nvidia","baseUrl":"https://integrate.api.nvidia.com/v1","apiKey":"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","enabled":true}' | head -c 200; echo
+      echo "== providers list =="
+      curl -s -m 20 -H "Authorization: Bearer $TOK" "$R5/admin/providers" | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin); items = d if isinstance(d, list) else d.get('providers') or d.get('items') or []
+    for p in items: print(' -', p.get('name'), p.get('baseUrl'), 'enabled=', p.get('enabled'))
+except Exception as e: print('parse:', e)"
+      echo "== end-to-end completion battle (nvidia free model) =="
+      curl -s -m 60 -X POST -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" "$R5/v1/chat/completions" \
+        -d '{"model":"nvidia/meta/llama-3.1-8b-instruct-fast","messages":[{"role":"user","content":"Say: BismiLLAH the AIRouter combo is live"}],"max_tokens":20}' | head -c 400; echo
+    fi
+    echo '{"phase":"airouter-combos"}' > /tmp/final.json
+    write_result airouter-combos-11rojab /tmp/final.json
+    ;;
+
   envs-2-11rojab)
     # 11 Rojab 1448 AH — the env wave after the lightbases settle, per the TRUE
     # r1/r2 series (BirrStack-Server-Beta-r1/r2 compositions, owner directive):
