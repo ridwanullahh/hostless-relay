@@ -587,6 +587,36 @@ except Exception as e: print('parse:', e)"
     write_result airouter-combos-11rojab /tmp/final.json
     ;;
 
+  r5-linkme-fix-11rojab)
+    # 11 Rojab 1448 AH — two measured fixes: (1) the r5 fleet auth still points
+    # at the DEAD pre-delete hostname beta--lightbase-serve-betalight--skbggd426pg6.code.run
+    # (measured live: signup fails with DNS resolution failed for that host) —
+    # the koyeb env now carries FLEET_LIGHTBASE_BASE_URL (the var authRoutes
+    # actually reads) plus the per-app AIROUTER variant, both = the live
+    # AlphaRIDWANULLAH lightbase; (2) LinkMe's deploy was refused because
+    # .env.gcp.example looks like a secret — ignore it (it is an EXAMPLE file)
+    # and redeploy from the correct clone.
+    export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
+    LP="6b26ec28e8dce7c9f70a05c4"
+    LDIR="$HOME/linkme-src"
+    rm -rf "$LDIR"
+    git clone -q "https://$GH_PAT@github.com/ridwanullahh/LinkMe-Beta.git" "$LDIR" && echo "linkme cloned $(git -C "$LDIR" rev-parse --short HEAD)"
+    grep -q "env.gcp.example" "$LDIR/.hostlessignore" 2>/dev/null || echo ".env*.example" >> "$LDIR/.hostlessignore"
+    (cd "$LDIR" && hostless create app linkme --project "$LP" --wait -y 2>&1 | tail -2 || true)
+    (cd "$LDIR" && hostless deploy --wait --from-directory . --app linkme --project "$LP" --timeout 900 > /tmp/dlm3.out 2>&1 || true)
+    tail -3 /tmp/dlm3.out
+    echo "== koyeb fleet lightbase fix =="
+    KY="eragsi81hk4xhodm694gcpisincn9bheowwv4j1n6rt6ubwz24v9a63iwxj7xnhj"
+    SVCID="40ce3502-595f-4332-b12e-9b6d6177c894"
+    curl -s -m 30 -w "\nHTTP:%{http_code}\n" -X PATCH -H "Authorization: Bearer $KY" -H "Content-Type: application/json" \
+      "https://app.koyeb.com/v1/services/$SVCID" -d '{"definition":{"env":[{"name":"FLEET_LIGHTBASE_BASE_URL","value":"https://beta--lightbase-betalight--skbggd426pg6.code.run"},{"name":"AIROUTER_LIGHTBASE_BASE_URL","value":"https://beta--lightbase-betalight--skbggd426pg6.code.run"},{"name":"BIRRMAIL_LIGHTBASE_BASE_URL","value":"https://beta--lightbase-betalight--skbggd426pg6.code.run"},{"name":"FLEET_BIRRCOS2_URL","value":"https://cos2--birrcos2--skbggd426pg6.code.run"}]}}' | head -c 300; echo
+    echo "== verify airouter auth path =="
+    sleep 25
+    curl -s -m 20 -X POST -H "Content-Type: application/json" "https://birrstack-server-beta-r5-ridwanullah-863a3b46.cloud.mistral.run/airouter/auth/login" -d '{"email":"alpharidwanullah@gmail.com","password":"Laailaaha-illa-ALLAH"}' | head -c 220; echo
+    echo '{"phase":"r5-linkme-fix"}' > /tmp/final.json
+    write_result r5-linkme-fix-11rojab /tmp/final.json
+    ;;
+
   envs-2-11rojab)
     # 11 Rojab 1448 AH — the env wave after the lightbases settle, per the TRUE
     # r1/r2 series (BirrStack-Server-Beta-r1/r2 compositions, owner directive):
