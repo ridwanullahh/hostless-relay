@@ -3128,6 +3128,49 @@ print(dep.get('id') or dep.get('deploymentId') or '')")
     write_result info /tmp/ri.json
     ;;
 
+  hostless-state-11rojab2)
+    # 11 Rojab 1448 AH — enumerate the TRUE Hostless state before any further
+    # writes (owner directive: always check the instances and states first):
+    # the AlphaRIDWANULLAH account's projects+apps, the dedicated LinkMe
+    # account's projects+apps, and the Hostless docs on .hostlessignore and
+    # the CLI command surface (the runner's network is not IP-blocked).
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
+    APIB="https://api.hostless.cloud"
+    echo "== alpha projects =="
+    curl -s -m 20 -H "Authorization: Bearer $HOSTLESS_TOKEN" "$APIB/v1/projects" | head -c 1200; echo
+    echo "== alpha apps (project 6b0a17849aebe4355eb5f3cf) =="
+    curl -s -m 20 -H "Authorization: Bearer $HOSTLESS_TOKEN" "$APIB/v1/projects/6b0a17849aebe4355eb5f3cf/apps" | head -c 4000; echo
+    export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
+    echo "== linkme dedicated account projects =="
+    curl -s -m 20 -H "Authorization: Bearer $HOSTLESS_TOKEN" "$APIB/v1/projects" | head -c 1200; echo
+    LP=$(curl -s -m 20 -H "Authorization: Bearer $HOSTLESS_TOKEN" "$APIB/v1/projects" | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin)
+    plist = d if isinstance(d, list) else d.get('projects') or d.get('data') or []
+    for p in plist: print(p.get('id') or p.get('projectId')); break
+except Exception: pass")
+    echo "linkme project id: $LP"
+    if [ -n "$LP" ]; then
+      echo "== linkme apps =="
+      curl -s -m 20 -H "Authorization: Bearer $HOSTLESS_TOKEN" "$APIB/v1/projects/$LP/apps" | head -c 4000; echo
+    fi
+    echo "== CLI surface =="
+    hostless --help 2>&1 | head -40
+    echo "== docs: hostlessignore + cli =="
+    for U in "https://docs.hostless.cloud/cli" "https://docs.hostless.cloud/deploying" "https://docs.hostless.cloud/hostlessignore" "https://docs.hostless.cloud/projects"; do
+      echo "--- $U"; curl -s -m 15 "$U" | python3 -c "
+import sys, html, re
+t = html.unescape(sys.stdin.read())
+t = re.sub(r'<script.*?</script>', ' ', t, flags=re.S)
+t = re.sub(r'<[^>]+>', ' ', t)
+t = re.sub(r'\s+', ' ', t)
+print(t[:700])" 2>/dev/null
+    done
+    echo '{"phase":"hostless-state"}' > /tmp/final.json
+    write_result hostless-state-11rojab2 /tmp/final.json
+    ;;
+
   api-call)
     # raw Hostless REST probe: API_METHOD/API_PATH/API_BODY via workflow inputs
     M="${API_METHOD:-GET}"; P="${API_PATH:-/v1}"; B="${API_BODY:-}"
