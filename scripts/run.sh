@@ -529,7 +529,7 @@ except Exception: pass" "$2"; }
     fi
     echo "== LinkMe env on dedicated account =="
     export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
-    LP=$(hostless projects list 2>/dev/null | grep -oE '[a-f0-9]{24}' | head -1)
+    LP=$(hostless project list 2>/dev/null | grep -oE '[a-f0-9]{24}' | head -1)
     K_LM=$(pid_of "$LB_G" linkme)
     KEY_LM=$(mint_key "$LB_G" "$K_LM" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('key') or d.get('apiKey') or (d.get('data') or {}).get('key') or '')" 2>/dev/null)
     echo "linkme: project=$LP key=$([ -n "$KEY_LM" ] && echo yes)"
@@ -573,7 +573,7 @@ except Exception: pass" "$2"; }
     export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
     PID="6b0a17849aebe4355eb5f3cf"
     echo "== alpha apps before =="
-    hostless apps list --project "$PID" 2>&1 | tail -8
+    hostless app list --project "$PID" 2>&1 | tail -8
     for APPD in birrcos2 birrstore; do hostless delete app "$APPD" --project "$PID" -y 2>&1 | tail -1 || true; done
     mkdir -p /work && cd /work
     rm -rf birrstore-src r2-src linkme-src
@@ -588,8 +588,8 @@ except Exception: pass" "$2"; }
     tail -3 /tmp/dr2.out
     echo "== linkme dedicated account =="
     export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
-    hostless projects list 2>&1 | tail -5
-    LP=$(hostless projects list 2>/dev/null | grep -oE '[a-f0-9]{24}' | head -1)
+    hostless project list 2>&1 | tail -5
+    LP=$(hostless project list 2>/dev/null | grep -oE '[a-f0-9]{24}' | head -1)
     echo "linkme project: $LP"
     if [ -n "$LP" ]; then
       hostless create app linkme --project "$LP" --wait -y 2>&1 | tail -3 || true
@@ -598,7 +598,7 @@ except Exception: pass" "$2"; }
     fi
     echo "== alhaneef cleanup =="
     export HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF"
-    hostless apps list --project 6b279b6dba462ca920ecc9db 2>&1 | tail -5
+    hostless app list --project 6b279b6dba462ca920ecc9db 2>&1 | tail -5
     hostless delete app birrstack-r1 --project 6b279b6dba462ca920ecc9db -y 2>&1 | tail -1 || true
     echo "== live verify (content, not just status) =="
     sleep 20
