@@ -575,6 +575,7 @@ def req(url, m="GET", body=None):
     r = urllib.request.Request(url, method=m, data=data, headers=h)
     with urllib.request.urlopen(r, timeout=40) as f: return json.loads(f.read().decode())
 keys = {}
+have = {}
 for i in range(8):
     try:
         pj = req(lb + "/api/v1/projects")
@@ -582,7 +583,8 @@ for i in range(8):
         if isinstance(plist, dict): plist = plist.get("projects") or []
         have = {(p.get("name") or "").lower(): p.get("id") for p in plist if isinstance(p, dict)}
         if have: break
-    except Exception: pass
+    except Exception as e:
+        print(f"attempt {i+1}: {e}")
     time.sleep(15)
 for slug in slugs:
     pid = have.get(slug)
@@ -667,8 +669,9 @@ except Exception: pass")
     echo "koyeb service: $SVC"
     SVCID=$(echo "$SVC" | awk '{print $1}')
     if [ -n "$SVCID" ]; then
-      curl -s -m 30 -X PATCH -H "Authorization: Bearer $KY" -H "Content-Type: application/json" \
-        "https://app.koyeb.com/v1/services/$SVCID" -d "{\"definition\":{\"env\":[{\"name\":\"LIGHTBASE_BASE_URL\",\"value\":\"$LB_A\"},{\"name\":\"BIRRCOS2_URL\",\"value\":\"$COS_A\"},{\"name\":\"COS2_BASE_URL\",\"value\":\"$COS_A\"},{\"name\":\"BIRRMAIL_LIGHTBASE_BASE_URL\",\"value\":\"$LB_A\"},{\"name\":\"AIROUTER_LIGHTBASE_BASE_URL\",\"value\":\"$LB_A\"},{\"name\":\"BIRRMAIL_BIRRCOS2_URL\",\"value\":\"$COS_A\"},{\"name\":\"AIROUTER_BIRRCOS2_URL\",\"value\":\"$COS_A\"}]}}" | head -c 200; echo
+      echo "koyeb PATCH result:"
+      curl -s -m 30 -w "\nHTTP:%{http_code}\n" -X PATCH -H "Authorization: Bearer $KY" -H "Content-Type: application/json" \
+        "https://app.koyeb.com/v1/services/$SVCID" -d "{\"definition\":{\"env\":[{\"name\":\"LIGHTBASE_BASE_URL\",\"value\":\"$LB_A\"},{\"name\":\"BIRRCOS2_URL\",\"value\":\"$COS_A\"},{\"name\":\"COS2_BASE_URL\",\"value\":\"$COS_A\"},{\"name\":\"BIRRMAIL_LIGHTBASE_BASE_URL\",\"value\":\"$LB_A\"},{\"name\":\"AIROUTER_LIGHTBASE_BASE_URL\",\"value\":\"$LB_A\"},{\"name\":\"BIRRMAIL_BIRRCOS2_URL\",\"value\":\"$COS_A\"},{\"name\":\"AIROUTER_BIRRCOS2_URL\",\"value\":\"$COS_A\"},{\"name\":\"UPTIME_PGHOST\",\"value\":\"db.qxegtanmmkvdxpkckwzo.supabase.co\"},{\"name\":\"UPTIME_PGPORT\",\"value\":\"5432\"},{\"name\":\"UPTIME_PGDATABASE\",\"value\":\"postgres\"},{\"name\":\"UPTIME_PGUSER\",\"value\":\"postgres\"},{\"name\":\"UPTIME_PGPASSWORD\",\"value\":\"Laailaaha-illa-ALLAH1\"},{\"name\":\"UPTIME_GMAIL_USER\",\"value\":\"birrmails@gmail.com\"},{\"name\":\"UPTIME_GMAIL_PASS\",\"value\":\"acqd csap mkyp nvsi\"}]}}" | head -c 400; echo
     fi
     echo "== verify =="
     sleep 20
