@@ -499,9 +499,9 @@ PY
     COS_G="https://cos2--birrcos2--tjf5y79ymy6s.code.run"
     ROOTKEY="Laailaaha-illa-ALLAH-1448-11"
     mint_key() { # $1 lb base $2 project id
-      curl -s -m 20 -X POST -H "Authorization: Bearer $ROOTKEY" -H "Content-Type: application/json" "$1/api/v1/projects/$2/keys" -d '{"label":"fleet-11r"}'
+      curl -s -m 20 -X POST -H "x-lightbase-bootstrap: $ROOTKEY" -H "Content-Type: application/json" "$1/api/v1/projects/$2/keys" -d '{"label":"fleet-11r"}'
     }
-    pid_of() { curl -s -m 20 -H "Authorization: Bearer $ROOTKEY" "$1/api/v1/projects" | python3 -c "
+    pid_of() { curl -s -m 20 -H "x-lightbase-bootstrap: $ROOTKEY" "$1/api/v1/projects" | python3 -c "
 import sys, json
 try:
     d = json.load(sys.stdin); plist = d.get('projects') or d.get('data') or []
