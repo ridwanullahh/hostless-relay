@@ -546,7 +546,7 @@ except Exception: pass" "$2"; }
     VXBIN=$(command -v velixir || echo /usr/local/bin/velixir)
     "$VXBIN" --help 2>&1 | head -12 || true
     mkdir -p /work && cd /work && rm -rf r4-src
-    git clone -q "https://$GH_TOKEN@github.com/ridwanullahh/BirrStack-Server-Beta-r4.git" r4-src && echo "r4 cloned"
+    git clone -q "https://$GH_PAT@github.com/ridwanullahh/BirrStack-Server-Beta-r4.git" r4-src && echo "r4 cloned"
     cd r4-src
     "$VXBIN" deploy 2>&1 | tail -6 || true
     echo "== verify =="
