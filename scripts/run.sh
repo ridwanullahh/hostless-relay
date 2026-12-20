@@ -485,6 +485,60 @@ PY
     write_result hl-apps-list /tmp/apps.json
     ;;
 
+  linkme-birrstore-fix-11rojab)
+    # 11 Rojab 1448 AH — fixes from run 447: (1) BirrStore's upload passed the
+    # 256MB limit but the 900s wait expired mid-build (status DEPLOYMENT_STARTED)
+    # — check the live deployment first and only redeploy if not RUNNING;
+    # (2) LinkMe: clone into $HOME (the /work permission denial), run
+    # `hostless create app` FROM the linkme clone so the correct repo is linked
+    # (the relay got linked again — the exact wrong-repo trap), and re-export
+    # HL_TOKEN_ALHANEEF before the AlHaneef cleanup (a token mixup hit
+    # 'not a member of this project').
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
+    PID="6b0a17849aebe4355eb5f3cf"
+    echo "== birrstore current state =="
+    hostless info app birrstore --project "$PID" --json 2>&1 | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin)
+    print(json.dumps({k: d.get(k) for k in ('name','status','deploymentStatus','url') if k in d} or {'raw': str(d)[:300]}))
+except Exception:
+    print(sys.stdin.read()[:300] if False else 'info-unavailable')" || true
+    ST=$(hostless info app birrstore --project "$PID" --json 2>/dev/null | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin)
+    print((d.get('status') or d.get('deploymentStatus') or d.get('latestDeployment',{}).get('status') or 'unknown'))
+except Exception: print('unknown')")
+    echo "birrstore status: $ST"
+    if [ "$ST" != "RUNNING" ] && [ "$ST" != "running" ]; then
+      BDIR="$HOME/birrstore-src"
+      rm -rf "$BDIR"
+      git clone -q "https://$GH_PAT@github.com/ridwanullahh/BirrStore-Beta.git" "$BDIR" && echo "birrstore cloned $(git -C "$BDIR" rev-parse --short HEAD)"
+      (cd "$BDIR" && hostless deploy --wait --from-directory . --app birrstore --project "$PID" --timeout 900 > /tmp/dbs2.out 2>&1 || true)
+      tail -3 /tmp/dbs2.out
+    fi
+    echo "== linkme (dedicated account, correct repo linkage) =="
+    export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
+    LP="6b26ec28e8dce7c9f70a05c4"
+    LDIR="$HOME/linkme-src"
+    rm -rf "$LDIR"
+    git clone -q "https://$GH_PAT@github.com/ridwanullahh/LinkMe-Beta.git" "$LDIR" && echo "linkme cloned $(git -C "$LDIR" rev-parse --short HEAD)"
+    (cd "$LDIR" && hostless create app linkme --project "$LP" --wait -y 2>&1 | tail -2 || true)
+    (cd "$LDIR" && hostless deploy --wait --from-directory . --app linkme --project "$LP" --timeout 900 > /tmp/dlm2.out 2>&1 || true)
+    tail -3 /tmp/dlm2.out
+    echo "== alhaneef cleanup (correct token) =="
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF"
+    hostless delete app birrstack-r1 --project 6b279b6dba462ca920ecc9db -y 2>&1 | tail -1 || true
+    echo "== live verify =="
+    sleep 20
+    for U in "https://birrstore.hostless.app/" "https://linkme.hostless.app/" "https://birrstack-r1.hostless.app/health"; do
+      echo "--- $U"; curl -s -m 15 "$U" | head -c 200; echo
+    done
+    echo '{"phase":"linkme-birrstore-fix"}' > /tmp/final.json
+    write_result linkme-birrstore-fix-11rojab /tmp/final.json
+    ;;
+
   envs-2-11rojab)
     # 11 Rojab 1448 AH — the env wave after the lightbases settle, per the TRUE
     # r1/r2 series (BirrStack-Server-Beta-r1/r2 compositions, owner directive):
