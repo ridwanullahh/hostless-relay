@@ -486,75 +486,142 @@ PY
     ;;
 
   envs-2-11rojab)
-    # 11 Rojab 1448 AH — the second env wave after the lightbases and the
-    # Hostless deploys settle: mint fresh per-project keys on the alpha
-    # lightbase (root API), set BirrStore's env (alpha side) and LinkMe's env
-    # (general1 side), deploy BirrStack-Server-Beta-r4 to velixir via their
-    # CLI (256mb free plan) and give it the videogen/audioly keys, then
-    # verify every surface with real content probes.
-    PASS="Laailaaha-illa-ALLAH"
+    # 11 Rojab 1448 AH — the env wave after the lightbases settle, per the TRUE
+    # r1/r2 series (BirrStack-Server-Beta-r1/r2 compositions, owner directive):
+    # r1 = airouter alhaneef birrbooks birrmail birrpubs birrtranslation iqroh
+    #      minhaajulhudaa muslimjambite prodesign researchful sharafatadeen
+    # r2 = birrclass birrpubslab birrquotes birrrecharge birrteachers
+    #      birrvideogen fleetops gopoint kaatibai lughoh prolearning
+    #      schoolconnect
+    # The lightbases auto-provision BYBS2 projects per env bucket at boot (the
+    # bybs2 patch is deployed), so this op only: waits for stability, mints a
+    # key per series project, sets the keys on the r1 fleet (birrstack-r1 on
+    # the AlphaRIDWANULLAH Hostless account) and on the live r2 fleet
+    # (birrstack-r2-hostless), gives BirrStore (AlphaRIDWANULLAH side) and
+    # LinkMe (dedicated account project 6b26ec28e8dce7c9f70a05c4) their envs,
+    # and repoints the koyeb r5 (BirrMails + AIRouter) to the
+    # AlphaRIDWANULLAH lightbase + BirrCOS2 using the owner-provided koyeb
+    # key. Velixir r4 = out of scope this wave (owner). Nothing secret printed.
     LB_A="https://beta--lightbase-betalight--skbggd426pg6.code.run"
     LB_G="https://beta--lightbase-betalight--tjf5y79ymy6s.code.run"
     COS_A="https://cos2--birrcos2--skbggd426pg6.code.run"
     COS_G="https://cos2--birrcos2--tjf5y79ymy6s.code.run"
-    ROOTKEY="Laailaaha-illa-ALLAH-1448-11"
-    mint_key() { # $1 lb base $2 project id
-      curl -s -m 20 -X POST -H "x-lightbase-bootstrap: $ROOTKEY" -H "Content-Type: application/json" "$1/api/v1/projects/$2/keys" -d '{"label":"fleet-11r"}'
+    R1H="https://birrstack-r1.hostless.app"
+    R2H="https://birrstack-r2-hostless.hostless.app"
+    R1_SERIES="airouter alhaneef birrbooks birrmail birrpubs birrtranslation iqroh minhaajulhudaa muslimjambite prodesign researchful sharafatadeen birrstore"
+    R2_SERIES="birrclass birrpubslab birrquotes birrrecharge birrteachers birrvideogen fleetops gopoint kaatibai lughoh prolearning schoolconnect linkme"
+    mint_keys() { # $1 lb base $2 space-separated slugs $3 out-file
+      python3 - "$1" "$2" "$3" <<'PY'
+import sys, json, time, urllib.request
+lb, slugs, out = sys.argv[1], sys.argv[2].split(), sys.argv[3]
+ROOT = "Laailaaha-illa-ALLAH-1448-11"
+def req(url, m="GET", body=None):
+    h = {"x-lightbase-bootstrap": ROOT, "Content-Type": "application/json"}
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(url, method=m, data=data, headers=h)
+    with urllib.request.urlopen(r, timeout=40) as f: return json.loads(f.read().decode())
+keys = {}
+for i in range(8):
+    try:
+        pj = req(lb + "/api/v1/projects")
+        plist = pj.get("projects") or pj.get("data") or []
+        if isinstance(plist, dict): plist = plist.get("projects") or []
+        have = {(p.get("name") or "").lower(): p.get("id") for p in plist if isinstance(p, dict)}
+        if have: break
+    except Exception: pass
+    time.sleep(15)
+for slug in slugs:
+    pid = have.get(slug)
+    if not pid: continue
+    try:
+        k = req(lb + f"/api/v1/projects/{pid}/keys", "POST", {"label": f"{slug}-fleet-11r"})
+        key = k.get("key") or k.get("apiKey") or (k.get("data") or {}).get("key") or k.get("secret")
+        if key: keys[slug] = key
+    except Exception: pass
+    time.sleep(0.3)
+json.dump(keys, open(out, "w"))
+print(f"keys minted: {len(keys)}")
+PY
     }
-    pid_of() { curl -s -m 20 -H "x-lightbase-bootstrap: $ROOTKEY" "$1/api/v1/projects" | python3 -c "
-import sys, json
-try:
-    d = json.load(sys.stdin); plist = d.get('projects') or d.get('data') or []
-    if isinstance(plist, dict): plist = plist.get('projects') or []
-    want = sys.argv[1].lower()
-    for p in plist:
-        if (p.get('name') or '').lower() == want: print(p.get('id')); break
-except Exception: pass" "$2"; }
-    echo "== mint BirrStore + videogen/audioly keys on alpha =="
-    K_BS=$(pid_of "$LB_A" birrstore); [ -z "$K_BS" ] && K_BS=$(pid_of "$LB_A" birrstore-beta)
-    K_VG=$(pid_of "$LB_A" birrvideogen); K_AL=$(pid_of "$LB_A" audioly)
-    KEY_BS=$(mint_key "$LB_A" "$K_BS" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('key') or d.get('apiKey') or (d.get('data') or {}).get('key') or '')" 2>/dev/null)
-    KEY_VG=$(mint_key "$LB_A" "$K_VG" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('key') or d.get('apiKey') or (d.get('data') or {}).get('key') or '')" 2>/dev/null)
-    KEY_AL=$(mint_key "$LB_A" "$K_AL" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('key') or d.get('apiKey') or (d.get('data') or {}).get('key') or '')" 2>/dev/null)
-    echo "alpha keys: bs=$([ -n "$KEY_BS" ] && echo yes) vg=$([ -n "$KEY_VG" ] && echo yes) al=$([ -n "$KEY_AL" ] && echo yes)"
+    echo "== wait for lightbase stability =="
+    sleep 240
+    mint_keys "$LB_A" "$R1_SERIES" /tmp/keys-alpha.json
+    mint_keys "$LB_G" "$R2_SERIES" /tmp/keys-g1.json
+    set_key_envs() { # $1 app $2 project $3 keys-file $4 lb $5 cos $6 deploy-flag
+      python3 - "$1" "$2" "$3" "$4" "$5" "$6" <<'PY'
+import sys, json, subprocess, time
+app, proj, kf, lb, cos, deploy = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
+keys = json.load(open(kf))
+for slug, key in keys.items():
+    S = slug.upper()
+    for kv in (f"{S}_LIGHTBASE_API_KEY={key}", f"{S}_LIGHTBASE_BASE_URL={lb}", f"{S}_BIRRCOS2_URL={cos}", f"{S}_COS2_BASE_URL={cos}"):
+        subprocess.run(["hostless", "env", "set", kv, "--app", app, "--project", proj], capture_output=True)
+        time.sleep(0.2)
+flag = ["--deploy"] if deploy == "1" else []
+subprocess.run(["hostless", "env", "set", f"{app.upper()}_SERIES_ENVS_11ROJAB=1", "--app", app, "--project", proj] + flag, capture_output=True)
+print(f"{app}: envs set for {len(keys)} platforms (deploy={deploy})")
+PY
+    }
     export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
     PID="6b0a17849aebe4355eb5f3cf"
-    if [ -n "$KEY_BS" ]; then
-      hostless env set BIRRSTORE_LIGHTBASE_API_KEY="$KEY_BS" --app birrstore --project "$PID" 2>&1 | tail -1
-      hostless env set LIGHTBASE_API_KEY="$KEY_BS" --app birrstore --project "$PID" 2>&1 | tail -1
-      hostless env set LIGHTBASE_BASE_URL="$LB_A" --app birrstore --project "$PID" 2>&1 | tail -1
-      hostless env set NEXT_PUBLIC_LIGHTBASE_URL="$LB_A" --app birrstore --project "$PID" 2>&1 | tail -1
-      hostless env set COS2_BASE_URL="$COS_A" --app birrstore --project "$PID" 2>&1 | tail -1
-      hostless env set BIRRCOS2_URL="$COS_A" --app birrstore --project "$PID" --deploy 2>&1 | tail -1
-    fi
-    echo "== LinkMe env on dedicated account =="
+    set_key_envs birrstack-r1 "$PID" /tmp/keys-alpha.json "$LB_A" "$COS_A" 1
+    set_key_envs birrstore "$PID" /tmp/keys-alpha.json "$LB_A" "$COS_A" 0
+    hostless env set BIRRSTORE_LIGHTBASE_API_KEY="$(python3 -c "import json;print(json.load(open('/tmp/keys-alpha.json')).get('birrstore',''))")" --app birrstore --project "$PID" 2>&1 | tail -1
+    hostless env set LIGHTBASE_BASE_URL="$LB_A" --app birrstore --project "$PID" 2>&1 | tail -1
+    hostless env set COS2_BASE_URL="$COS_A" --app birrstore --project "$PID" --deploy 2>&1 | tail -1
     export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
-    LP=$(hostless project list 2>/dev/null | grep -oE '[a-f0-9]{24}' | head -1)
-    K_LM=$(pid_of "$LB_G" linkme)
-    KEY_LM=$(mint_key "$LB_G" "$K_LM" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('key') or d.get('apiKey') or (d.get('data') or {}).get('key') or '')" 2>/dev/null)
-    echo "linkme: project=$LP key=$([ -n "$KEY_LM" ] && echo yes)"
-    if [ -n "$KEY_LM" ] && [ -n "$LP" ]; then
-      hostless env set LIGHTBASE_API_KEY="$KEY_LM" --app linkme --project "$LP" 2>&1 | tail -1
-      hostless env set LIGHTBASE_BASE_URL="$LB_G" --app linkme --project "$LP" 2>&1 | tail -1
-      hostless env set NEXT_PUBLIC_LIGHTBASE_URL="$LB_G" --app linkme --project "$LP" 2>&1 | tail -1
-      hostless env set COS2_BASE_URL="$COS_G" --app linkme --project "$LP" 2>&1 | tail -1
-      hostless env set BIRRCOS2_URL="$COS_G" --app linkme --project "$LP" --deploy 2>&1 | tail -1
+    LP="6b26ec28e8dce7c9f70a05c4"
+    set_key_envs linkme "$LP" /tmp/keys-g1.json "$LB_G" "$COS_G" 1
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
+    echo "== r2 fleet envs (birrstack-r2-hostless) =="
+    APPLIST=$(hostless list apps --project "$PID" --json 2>/dev/null)
+    echo "$APPLIST" | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin); apps = d if isinstance(d, list) else d.get('apps') or d.get('data') or []
+    print(' '.join(sorted(a.get('name','') for a in apps if isinstance(a, dict))))
+except Exception: print('parse-fail')" > /tmp/appnames.txt
+    cat /tmp/appnames.txt
+    if grep -q "birrstack-r2-hostless" /tmp/appnames.txt; then
+      set_key_envs birrstack-r2-hostless "$PID" /tmp/keys-g1.json "$LB_G" "$COS_G" 1
+    else
+      echo "r2 app not on alpha account — locating"
+      for PID2 in $(curl -s -m 20 -H "Authorization: Bearer $HL_TOKEN_ALHANEEF" "https://api.hostless.cloud/v1/projects" | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin); plist = d if isinstance(d, list) else d.get('data') or []
+    for p in plist: print(p.get('id'))
+except Exception: pass"); do
+        FOUND=$(HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF" hostless list apps --project "$PID2" --json 2>/dev/null | grep -c birrstack-r2-hostless || true)
+        if [ "${FOUND:-0}" != "0" ]; then
+          echo "r2 found on alhaneef project $PID2"
+          HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF" set_key_envs birrstack-r2-hostless "$PID2" /tmp/keys-g1.json "$LB_G" "$COS_G" 1
+          break
+        fi
+      done
     fi
-    echo "== velixir r4 =="
-    curl -fsSL https://velixir.net/install.sh | sh > /tmp/vx-install.out 2>&1 || true
-    export VELIXIR_API_KEY="vx_4eaaddeadb5fcec90ab24676134c60873bebeac9"
-    VXBIN=$(command -v velixir || echo /usr/local/bin/velixir)
-    "$VXBIN" --help 2>&1 | head -12 || true
-    mkdir -p /work && cd /work && rm -rf r4-src
-    git clone -q "https://$GH_PAT@github.com/ridwanullahh/BirrStack-Server-Beta-r4.git" r4-src && echo "r4 cloned"
-    cd r4-src
-    "$VXBIN" deploy 2>&1 | tail -6 || true
+    echo "== koyeb r5 repoint (AlphaRIDWANULLAH lightbase + cos2) =="
+    KY="eragsi81hk4xhodm694gcpisincn9bheowwv4j1n6rt6ubwz24v9a63iwxj7xnhj"
+    SVC=$(curl -s -m 20 -H "Authorization: Bearer $KY" "https://app.koyeb.com/v1/services?limit=50" | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin)
+    for s in d.get('services', []):
+        n = (s.get('name') or '').lower()
+        if 'r5' in n or 'birrstack' in n: print(s.get('id'), s.get('name')); break
+except Exception: pass")
+    echo "koyeb service: $SVC"
+    SVCID=$(echo "$SVC" | awk '{print $1}')
+    if [ -n "$SVCID" ]; then
+      curl -s -m 30 -X PATCH -H "Authorization: Bearer $KY" -H "Content-Type: application/json" \
+        "https://app.koyeb.com/v1/services/$SVCID" -d "{\"definition\":{\"env\":[{\"name\":\"LIGHTBASE_BASE_URL\",\"value\":\"$LB_A\"},{\"name\":\"BIRRCOS2_URL\",\"value\":\"$COS_A\"},{\"name\":\"COS2_BASE_URL\",\"value\":\"$COS_A\"},{\"name\":\"BIRRMAIL_LIGHTBASE_BASE_URL\",\"value\":\"$LB_A\"},{\"name\":\"AIROUTER_LIGHTBASE_BASE_URL\",\"value\":\"$LB_A\"},{\"name\":\"BIRRMAIL_BIRRCOS2_URL\",\"value\":\"$COS_A\"},{\"name\":\"AIROUTER_BIRRCOS2_URL\",\"value\":\"$COS_A\"}]}}" | head -c 200; echo
+    fi
     echo "== verify =="
-    sleep 15
-    for U in "https://birrstore.hostless.app/" "https://birrstack-r2.hostless.app/health" "https://birrstackserverbetar4e6c6958c.velixir.ai/health" "https://beta--lightbase-betalight--skbggd426pg6.code.run/healthz"; do
-      echo "--- $U"; curl -s -m 15 "$U" | head -c 200; echo;
+    sleep 20
+    for U in "$R1H/health" "$R2H/health" "https://birrstore.hostless.app/" "https://linkme.hostless.app/" "$LB_A/healthz" "$LB_G/healthz"; do
+      echo "--- $U"; curl -s -m 15 "$U" | head -c 150; echo
     done
-    echo '{"phase":"envs-2"}' > /tmp/final.json
+    echo '{"phase":"envs-2-corrected"}' > /tmp/final.json
     write_result envs-2-11rojab /tmp/final.json
     ;;
 
