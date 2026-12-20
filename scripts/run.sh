@@ -102,7 +102,8 @@ except Exception: pass")"
         && echo "  $1: 3 distinct envs set" || echo "  $1: ENV SET FAILED"
     }
     echo "== r1 series (AlphaRIDWANULLAH lightbase) -> birrstack-r1 =="
-    export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"; PROJ="6b0a17849aebe4355eb5f3cf"
+    export HOSTLESS_TOKEN="$HOSTLESS_TOKEN" # the workflow injects the alpha key directly
+    PROJ="6b0a17849aebe4355eb5f3cf"
     for SLUG in airouter alhaneef birrbooks birrmail birrpubs birrtranslation iqroh minhaajulhudaa muslimjambite prodesign researchful sharafatadeen; do
       if R=$(mint "$LB_A" "$BT_A" "$SLUG"); then
         set_platform "birrstack-r1" "$(echo "$SLUG" | tr '[:lower:]-' '[:upper:]_')" "$R" "$LB_A"
@@ -111,7 +112,8 @@ except Exception: pass")"
       fi
     done
     echo "== r2 series (LinkMe Beta lightbase) -> birrstack-r2-hostless =="
-    export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"; PROJ="6b0a17849aebe4355eb5f3cf"
+    export HOSTLESS_TOKEN="$HOSTLESS_TOKEN" # the workflow injects the alpha key directly
+    PROJ="6b0a17849aebe4355eb5f3cf"
     for SLUG in birrclass birrpubslab birrquotes birrrecharge birrteachers birrvideogen fleetops gopoint kaatibai lughoh prolearning schoolconnect; do
       if R=$(mint "$LB_G" "$BT_G" "$SLUG"); then
         set_platform "birrstack-r2-hostless" "$(echo "$SLUG" | tr '[:lower:]-' '[:upper:]_')" "$R" "$LB_G"
