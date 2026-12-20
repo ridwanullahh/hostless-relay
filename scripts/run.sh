@@ -485,6 +485,214 @@ PY
     write_result hl-apps-list /tmp/apps.json
     ;;
 
+  swap3-11rojab)
+    # 11 Rojab 1448 AH — corrective op #3. Facts from swap2:
+    #   - alpha Hostless FREE ALLOWANCE is exhausted (the r1 + BirrStore fill it),
+    #     so birrstack-r2 and linkme deploy to the EMPTY AlHaneef account.
+    #   - the lightbase dashboard login works; the project/key mint timed out
+    #     because the instance was mid-redeploy — retry with settle-waits.
+    #   - the LinkMe dedicated account 403s gitPlatform creation ("not
+    #     available for this account yet") — documented for the owner; the
+    #     linkme app deploys to AlHaneef meanwhile.
+    #   - the cred minting dropped 26/32 — retried with pacing.
+    mask_env_payload
+    UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+    command -v hostless >/dev/null || curl -fsSL https://hostless.cloud/install.sh | bash
+    python3 - <<'PY'
+import json, os, time, urllib.request, urllib.error
+PASS = "Laailaaha-illa-ALLAH"
+ROOTKEY = "Laailaaha-illa-ALLAH-1448-11"
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
+ACCTS = [
+    {"nf": "general1", "tok": os.environ["NF_TOKEN_CALL"], "cos": "https://cos2--birrcos2--tjf5y79ymy6s.code.run", "lb": "https://beta--lightbase-betalight--tjf5y79ymy6s.code.run", "side": "linkme-nf"},
+    {"nf": "alpharidwanullah", "tok": os.environ["NF_TOKEN_ALPHA"], "cos": "https://cos2--birrcos2--skbggd426pg6.code.run", "lb": "https://beta--lightbase-betalight--skbggd426pg6.code.run", "side": "alpha"},
+]
+def nf(m, p, b=None, tok=None, t=40):
+    r = urllib.request.Request("https://api.northflank.com/v1" + p, method=m, data=json.dumps(b).encode() if b else None, headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=t) as f: return f.status, json.loads(f.read().decode() or "{}")
+    except urllib.error.HTTPError as e: return e.code, {}
+def http(m, url, body=None, headers=None, t=60):
+    h = {"User-Agent": UA}; h.update(headers or {})
+    data = json.dumps(body).encode() if body is not None else None
+    if data is not None: h["Content-Type"] = "application/json"
+    r = urllib.request.Request(url, method=m, data=data, headers=h)
+    class NR(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k): return None
+    op = urllib.request.build_opener(NR)
+    try:
+        with op.open(r, timeout=t) as f: return f.status, dict(f.headers), f.read().decode()
+    except urllib.error.HTTPError as e: return e.code, dict(e.headers), e.read().decode()
+lbkeys = {}
+for a in ACCTS:
+    print(f"== [{a['side']}] lightbase keys")
+    st, envl = nf("GET", f"/projects/{a['nf']}/services/lightbase-betalight", tok=a["tok"])
+    el = (envl.get("data") or {}).get("runtimeEnvironment") or {}
+    email = el.get("LIGHTBASE_ADMIN_EMAIL") or "admin@lightbase.local"
+    cookie = ""
+    for attempt in range(4):
+        st, hd, bd = http("POST", a["lb"] + "/api/v1/dashboard/login", {"email": email, "password": PASS, "twofa": PASS})
+        if st == 200:
+            cookie = (hd.get("Set-Cookie") or "").split(";")[0]; break
+        time.sleep(45)
+    print(f"lb login: {st}")
+    keys = {}
+    if cookie:
+        st, _, pr = http("GET", a["lb"] + "/api/v1/projects", None, {"Cookie": cookie})
+        try:
+            pj = json.loads(pr)
+            plist = pj.get("projects") or pj.get("items") or pj.get("data") or []
+            have = {(p.get("name") or "").lower(): p.get("id") for p in plist if isinstance(p, dict)}
+        except Exception: have = {}
+        print(f"lb projects: {len(have)}")
+        SLUGS = ["alhaneef","iqroh","minhaajulhudaa","sharafatadeen","birrpubs","birrpubslab","birrbooks","birrrecharge","birrquotes","schoolconnect","kaatibai","lughoh","muslimjambite","prolearning","researchful","careconnect","birrvideogen","gopoint","audioly","birrmail","airouter","birrtranslation","birrteachers","prodesign","linkme","birrstore","birrclass","birrpay","birrprojects","fleetops"]
+        for slug in SLUGS:
+            pid = have.get(slug)
+            if not pid:
+                st2, _, cr = http("POST", a["lb"] + "/api/v1/projects", {"name": slug}, {"Cookie": cookie})
+                try: pid = (json.loads(cr).get("project") or {}).get("id") or json.loads(cr).get("id")
+                except Exception: pid = None
+                time.sleep(1)
+            if not pid: continue
+            st2, _, kr = http("POST", a["lb"] + f"/api/v1/projects/{pid}/keys", {"label": f"{slug}-fleet"}, {"Cookie": cookie})
+            try:
+                kj = json.loads(kr); key = kj.get("key") or kj.get("apiKey") or (kj.get("data") or {}).get("key")
+                if key: keys[slug] = key
+            except Exception: pass
+            time.sleep(1)
+    print(f"keys: {len(keys)}")
+    lbkeys[a["side"]] = {"lb": a["lb"], "cos": a["cos"], "keys": keys}
+json.dump(lbkeys, open('/tmp/lbkeys.json', 'w'))
+print("PHASE C done")
+PY
+    say "== PHASE D: r2 + linkme on AlHaneef account =="
+    export HOSTLESS_TOKEN="hlk_57cf345e_192aea9e4d71505b6af7c6e9440cafa1982dff239a747517"
+    hostless list projects --json > /tmp/hp.json 2>&1 || true
+    head -c 200 /tmp/hp.json; echo
+    hostless create project birrstack-fleet -y 2>&1 | tail -2 || true
+    hostless list projects --json > /tmp/hp.json 2>&1 || true
+    PID=$(python3 -c "
+import json
+try:
+    d=json.load(open('/tmp/hp.json'))
+    items=d.get('data',d) if isinstance(d,dict) else d
+    items=items.get('projects',items) if isinstance(items,dict) else items
+    items=items.get('items',items) if isinstance(items,dict) else items
+    cand=[p.get('id') for p in items if p.get('name')=='birrstack-fleet']
+    print(cand[0] if cand else (items[0].get('id') if items else ''))
+except Exception: pass" 2>/dev/null || true)
+    echo "alhaneef project id: ${PID:-none}"
+    hostless create app birrstack-r2 --project "$PID" --wait -y 2>&1 | tail -2 || true
+    hostless create app linkme --project "$PID" --wait -y 2>&1 | tail -2 || true
+    python3 - <<'PY'
+import json, os, base64, gzip
+out = {}
+for name in ('FLEET_ENVS', 'ENV_PATCH'):
+    raw = os.environ.get(name, '')
+    if not raw: continue
+    try: d = json.loads(raw)
+    except Exception: continue
+    if isinstance(d, dict):
+        for app, pay in d.items():
+            if not pay: continue
+            try:
+                txt = gzip.decompress(base64.b64decode(pay)).decode()
+                envs = {}
+                for line in txt.splitlines():
+                    line = line.strip()
+                    if line and not line.startswith('#') and '=' in line:
+                        k, v = line.split('=', 1); envs[k.strip()] = v
+                out[app] = envs
+            except Exception: pass
+json.dump(out, open('/tmp/decoded.json', 'w'))
+print({a: len(e) for a, e in out.items()})
+PY
+    rm -rf /tmp/r2work /tmp/lmwork
+    git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/BirrStack-Server-Beta-r2 /tmp/r2work
+    git clone -q --depth 1 https://x-access-token:${GH_PAT}@github.com/ridwanullahh/LinkMe-Beta /tmp/lmwork
+    printf '.git\nnode_modules\nvar\ndist\nbuild\n*.log\n.DS_Store\n.env*\n' > /tmp/lmwork/.hostlessignore
+    printf '.git\nnode_modules\nvar\ndist\nbuild\n*.log\n.DS_Store\n' > /tmp/r2work/.hostlessignore
+    python3 - <<'PY' > /tmp/r2.env
+import json, re
+lk = json.load(open('/tmp/lbkeys.json'))
+L = lk.get("linkme-nf", {})
+KEYS = L.get("keys", {})
+best, bestn = {}, 0
+try:
+    dec = json.load(open('/tmp/decoded.json'))
+    for app, envs in dec.items():
+        n = len(envs)
+        if n > bestn and not any(k.startswith('BIRRCOS2') for k in envs): best, bestn = envs, n
+except Exception: pass
+for k, v in best.items():
+    if 'LIGHTBASE' in k.upper() and 'URL' in k.upper() and 'COS2' not in k.upper(): v = L.get('lb')
+    if 'COS2' in k.upper() and 'URL' in k.upper(): v = L.get('cos')
+    m = re.match(r'^([A-Z0-9]+)_LIGHTBASE_API_KEY$', k)
+    if m and m.group(1).lower() in KEYS: v = KEYS[m.group(1).lower()]
+    if k in ('LIGHTBASE_API_KEY','LB_KEY','LBKEY'): v = KEYS.get('prolearning', v)
+    if k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k: v = 'Laailaaha-illa-ALLAH'
+    print(f"{k}={v}")
+print(f"LIGHTBASE_BASE_URL={L.get('lb')}")
+print("R2_REPOINTED_11ROJAB=1")
+PY
+    WC=$(wc -l < /tmp/r2.env); echo "r2 env lines: $WC"
+    cd /tmp/r2work && hostless deploy --wait --from-directory . --app birrstack-r2 --project "$PID" --timeout 900 > /tmp/d4.out 2>&1 || true
+    echo "-- r2 deploy:"; tail -3 /tmp/d4.out
+    CHUNK=60
+    mapfile -t R2P < <(grep -vE '^\s*(#|$)' /tmp/r2.env)
+    for ((i=0; i<${#R2P[@]}; i+=CHUNK)); do
+      B=("${R2P[@]:i:CHUNK}")
+      hostless env set "${B[@]}" --app birrstack-r2 --project "$PID" 2>&1 | tail -1
+    done
+    hostless env set R2_ENVS_APPLIED=1 --app birrstack-r2 --project "$PID" --deploy 2>&1 | tail -1
+    python3 - <<'PY' > /tmp/lm.env
+import json
+lk = json.load(open('/tmp/lbkeys.json'))
+L = lk.get("linkme-nf", {})
+merged = {}
+try:
+    dec = json.load(open('/tmp/decoded.json'))
+    for app, envs in dec.items():
+        for k, v in envs.items():
+            if k.startswith('LINKME_') or k in ('SESSION_SECRET','CRON_SECRET'): merged[k] = v
+except Exception: pass
+merged['LIGHTBASE_BASE_URL'] = L.get('lb'); merged['LIGHTBASE_API_KEY'] = (L.get('keys') or {}).get('linkme','')
+merged['EXTERNAL_COS2_BASE'] = L.get('cos'); merged['EXTERNAL_LIGHTBASE_BASE'] = L.get('lb')
+merged['LINKME_UNVENDORED'] = '1'
+for k, v in merged.items():
+    if k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k: v = 'Laailaaha-illa-ALLAH'
+    print(f"{k}={v}")
+PY
+    cd /tmp/lmwork && hostless deploy --wait --from-directory . --app linkme --project "$PID" --include-secret-files --timeout 900 > /tmp/d3.out 2>&1 || true
+    echo "-- linkme deploy:"; tail -3 /tmp/d3.out
+    mapfile -t LMP < <(grep -vE '^\s*(#|$)' /tmp/lm.env)
+    for KV in "${LMP[@]}"; do hostless env set "$KV" --app linkme --project "$PID" 2>&1 | tail -1; done
+    hostless env set LINKME_ENVS_APPLIED=1 --app linkme --project "$PID" --deploy 2>&1 | tail -1
+    rm -f /tmp/r2.env /tmp/lm.env /tmp/d3.out /tmp/d4.out /tmp/decoded.json /tmp/hp.json
+    say "== PHASE F: healths =="
+    sleep 150
+    for i in 1 2 3; do
+      c1=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://birrstack-r1.hostless.app/health" || echo 000)
+      c2=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://birrstore.hostless.app/" || echo 000)
+      c3=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://linkme-$(echo "$HOSTLESS_TOKEN" | head -c 0).hostless.app/" 2>/dev/null || echo 000)
+      c4=$(curl -s -o /dev/null -m 15 -w "%{http_code}" -A "$UA" "https://birrstack-r2-axpw.hostless.app/health" 2>/dev/null || echo 000)
+      echo "[health $i] r1=$c1 birrstore=$c2"
+      sleep 40
+    done
+    hostless list apps --json > /tmp/afinal.json 2>&1 || true
+    python3 -c "
+import json
+try:
+    d=json.load(open('/tmp/afinal.json'))
+    items=d.get('data',d) if isinstance(d,dict) else d
+    items=items.get('apps',items) if isinstance(items,dict) else items
+    items=items.get('items',items) if isinstance(items,dict) else items
+    for a in items: print('alhaneef app:', a.get('name'), '| domain:', (a.get('domains') or ['?'])[0] if isinstance(a.get('domains'), list) else a.get('url','?'))
+except Exception as e: print('parse:', e)"
+    echo '{"phase":"swap3"}' > /tmp/final.json
+    write_result swap3-11rojab /tmp/final.json
+    ;;
+
   swap2-11rojab)
     # 11 Rojab 1448 AH — corrective swap op #2. r1 and BirrStore are LIVE; this
     # op closes the five remaining gaps:
