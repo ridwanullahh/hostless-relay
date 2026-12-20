@@ -559,53 +559,60 @@ except Exception: pass" "$2"; }
     ;;
 
   hostless-swap-11rojab)
-    # 11 Rojab 1448 AH — the Hostless rebuild, fixing the wrong-repo root cause:
-    # past deploys used --from-directory . (the relay checkout) so BirrStore and
-    # others shipped the hostless-relay repo. Every deploy below clones the REAL
-    # repo into its own directory and deploys FROM THAT DIRECTORY, then verifies
-    # the live root HTML is the platform's own page (never the Hostless
-    # "Preparing your app" placeholder, which is how fake 200s happen).
-    # alpha account: delete the placeholder birrstore + the birrcos2 app; deploy
-    # BirrStore-Beta and BirrStack-Server-Beta-r2 from their own repos.
-    # LinkMe dedicated account: deploy LinkMe-Beta on its default project.
-    # AlHaneef account: remove the stale r1 copy.
+    # 11 Rojab 1448 AH — corrected per the owner's directives:
+    # (1) r2 is ALREADY live on Hostless alongside r1 — never recreate it;
+    #     the duplicate birrstack-r2 the relay launched was deleted by the owner.
+    # (2) The LinkMe dedicated account (project 6b26ec28e8dce7c9f70a05c4) holds
+    #     the LinkMe slot: the app was initiated but its deployment failed —
+    #     configure the necessary envs and deploy it there.
+    # (3) BirrStore deploys from its OWN repo clone with the extended
+    #     .hostlessignore (brand/videos 196MB + skills 62MB have zero runtime
+    #     references — verified against src/) so the upload fits the 256MB
+    #     limit with no feature affected.
+    # Every surface is verified with REAL content probes, never placeholders.
     GHT="$GH_PAT"
     export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
     PID="6b0a17849aebe4355eb5f3cf"
-    echo "== alpha apps before =="
-    hostless app list --project "$PID" 2>&1 | tail -8
-    for APPD in birrcos2 birrstore; do hostless delete app "$APPD" --project "$PID" -y 2>&1 | tail -1 || true; done
+    echo "== alpha apps (hostless list apps) =="
+    hostless list apps --project "$PID" --json 2>&1 | head -c 1500; echo
+    for APPD in birrcos2 birrstore birrstack-r2; do hostless delete app "$APPD" --project "$PID" -y 2>&1 | tail -1 || true; done
     mkdir -p /work && cd /work
-    rm -rf birrstore-src r2-src linkme-src
+    rm -rf birrstore-src
     git clone -q "https://$GHT@github.com/ridwanullahh/BirrStore-Beta.git" birrstore-src && echo "birrstore cloned $(git -C birrstore-src rev-parse --short HEAD)"
-    git clone -q "https://$GHT@github.com/ridwanullahh/BirrStack-Server-Beta-r2.git" r2-src && echo "r2 cloned $(git -C r2-src rev-parse --short HEAD)"
-    git clone -q "https://$GHT@github.com/ridwanullahh/LinkMe-Beta.git" linkme-src && echo "linkme cloned $(git -C linkme-src rev-parse --short HEAD)"
-    hostless create app birrstore --project "$PID" --wait -y 2>&1 | tail -3 || true
-    hostless deploy --wait --from-directory birrstore-src --app birrstore --project "$PID" --timeout 900 > /tmp/dbs.out 2>&1 || true
-    tail -3 /tmp/dbs.out
-    hostless create app birrstack-r2 --project "$PID" --wait -y 2>&1 | tail -3 || true
-    hostless deploy --wait --from-directory r2-src --app birrstack-r2 --project "$PID" --timeout 900 > /tmp/dr2.out 2>&1 || true
-    tail -3 /tmp/dr2.out
+    cat > birrstore-src/.hostlessignore <<'IGN'
+.git
+node_modules
+.next
+dist
+build
+coverage
+*.log
+.DS_Store
+brand/videos
+skills
+.tmp-duty-test
+IGN
+    du -sh birrstore-src 2>/dev/null | head -1
+    hostless create app birrstore --project "$PID" --wait -y 2>&1 | tail -2 || true
+    (cd birrstore-src && hostless deploy --wait --from-directory . --app birrstore --project "$PID" --timeout 900 > /tmp/dbs.out 2>&1 || true)
+    tail -4 /tmp/dbs.out
     echo "== linkme dedicated account =="
     export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
-    hostless project list 2>&1 | tail -5
-    LP=$(hostless project list 2>/dev/null | grep -oE '[a-f0-9]{24}' | head -1)
-    echo "linkme project: $LP"
-    if [ -n "$LP" ]; then
-      hostless create app linkme --project "$LP" --wait -y 2>&1 | tail -3 || true
-      hostless deploy --wait --from-directory /work/linkme-src --app linkme --project "$LP" --timeout 900 > /tmp/dlm.out 2>&1 || true
-      tail -3 /tmp/dlm.out
-    fi
-    echo "== alhaneef cleanup =="
+    LP="6b26ec28e8dce7c9f70a05c4"
+    hostless list apps --project "$LP" --json 2>&1 | head -c 800; echo
+    rm -rf /work/linkme-src
+    git clone -q "https://$GHT@github.com/ridwanullahh/LinkMe-Beta.git" /work/linkme-src && echo "linkme cloned $(git -C /work/linkme-src rev-parse --short HEAD)"
+    hostless create app linkme --project "$LP" --wait -y 2>&1 | tail -2 || true
+    (cd /work/linkme-src && hostless deploy --wait --from-directory . --app linkme --project "$LP" --timeout 900 > /tmp/dlm.out 2>&1 || true)
+    tail -4 /tmp/dlm.out
     export HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF"
-    hostless app list --project 6b279b6dba462ca920ecc9db 2>&1 | tail -5
     hostless delete app birrstack-r1 --project 6b279b6dba462ca920ecc9db -y 2>&1 | tail -1 || true
-    echo "== live verify (content, not just status) =="
-    sleep 20
-    for U in "https://birrstore.hostless.app/" "https://birrstack-r2.hostless.app/health" "https://birrstack-r1.hostless.app/health"; do
-      echo "--- $U"; curl -s -m 15 "$U" | head -c 220; echo;
+    echo "== live verify (content, not placeholders) =="
+    sleep 25
+    for U in "https://birrstore.hostless.app/" "https://linkme.hostless.app/" "https://birrstack-r1.hostless.app/health"; do
+      echo "--- $U"; curl -s -m 15 "$U" | head -c 200; echo;
     done
-    echo '{"phase":"hostless-swap"}' > /tmp/final.json
+    echo '{"phase":"hostless-swap-2"}' > /tmp/final.json
     write_result hostless-swap-11rojab /tmp/final.json
     ;;
 
