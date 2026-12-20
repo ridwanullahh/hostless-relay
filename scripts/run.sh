@@ -104,12 +104,20 @@ except Exception: pass")"
     echo "== r1 series (AlphaRIDWANULLAH lightbase) -> birrstack-r1 =="
     export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"; PROJ="6b0a17849aebe4355eb5f3cf"
     for SLUG in airouter alhaneef birrbooks birrmail birrpubs birrtranslation iqroh minhaajulhudaa muslimjambite prodesign researchful sharafatadeen; do
-      R=$(mint "$LB_A" "$BT_A" "$SLUG") && set_platform "birrstack-r1" "$(echo "$SLUG" | tr '[:lower:]-' '[:upper:]_')" "$R" "$LB_A" || echo "  $SLUG: mint failed"
+      if R=$(mint "$LB_A" "$BT_A" "$SLUG"); then
+        set_platform "birrstack-r1" "$(echo "$SLUG" | tr '[:lower:]-' '[:upper:]_')" "$R" "$LB_A"
+      else
+        echo "  $SLUG: mint failed"
+      fi
     done
     echo "== r2 series (LinkMe Beta lightbase) -> birrstack-r2-hostless =="
     export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"; PROJ="6b0a17849aebe4355eb5f3cf"
     for SLUG in birrclass birrpubslab birrquotes birrrecharge birrteachers birrvideogen fleetops gopoint kaatibai lughoh prolearning schoolconnect; do
-      R=$(mint "$LB_G" "$BT_G" "$SLUG") && set_platform "birrstack-r2-hostless" "$(echo "$SLUG" | tr '[:lower:]-' '[:upper:]_')" "$R" "$LB_G" || echo "  $SLUG: mint failed"
+      if R=$(mint "$LB_G" "$BT_G" "$SLUG"); then
+        set_platform "birrstack-r2-hostless" "$(echo "$SLUG" | tr '[:lower:]-' '[:upper:]_')" "$R" "$LB_G"
+      else
+        echo "  $SLUG: mint failed"
+      fi
     done
     echo '{"phase":"envs-3"}' > /tmp/final.json
     write_result envs-3-11rojab /tmp/final.json
