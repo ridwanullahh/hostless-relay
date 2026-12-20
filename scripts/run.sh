@@ -485,6 +485,124 @@ PY
     write_result hl-apps-list /tmp/apps.json
     ;;
 
+  lb-restore-11rojab)
+    # 11 Rojab 1448 AH — the recreated lightbases lost their original env in
+    # the delete+create cycle. Merge the ORIGINAL betalight env from
+    # BL_ENV_SNAPSHOT (password-related values = Laailaaha-illa-ALLAH per the
+    # owner) over the fresh envs, KEEPING the new per-bucket S3 keys, then
+    # create the per-platform projects, mint per-project keys, and set them
+    # on the r1 fleet (alpha). Nothing secret is printed.
+    mask_env_payload
+    python3 - <<'PY'
+import json, os, urllib.request, urllib.error, time
+PASS = "Laailaaha-illa-ALLAH"
+NF_TA = os.environ["NF_TOKEN_ALPHA"]; NF_TL = os.environ["NF_TOKEN_CALL"]
+class NR(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+op = urllib.request.build_opener(NR)
+def nf(m, p, b=None, tok=None, t=60):
+    r = urllib.request.Request("https://api.northflank.com/v1" + p, method=m, data=json.dumps(b).encode() if b else None, headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=t) as f: return f.status, json.loads(f.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        try: return e.code, json.loads(e.read().decode() or "{}")
+        except Exception: return e.code, {}
+raw = os.environ.get('BL_ENV_SNAPSHOT', '')
+orig = json.loads(raw) if raw else {}
+print(f"snapshot keys: {len(orig)}")
+merged_out = {}
+for proj, tok in (("alpharidwanullah", NF_TA), ("general1", NF_TL)):
+    st, d = nf("GET", f"/projects/{proj}/services/lightbase-betalight", tok=tok)
+    env = ((d.get("data") or {}).get("runtimeEnvironment")) or {}
+    keep_s3 = {k: v for k, v in env.items() if 'S3' in k.upper() or k == 'PORT' or 'NF_DEPLOY' in k}
+    for k, v in orig.items():
+        if 'S3' in k.upper(): continue
+        if k.upper().endswith('PASSWORD') or '2FA_PASSWORD' in k: v = PASS
+        env[k] = v
+    env.update(keep_s3)
+    env["NF_DEPLOY_CANARY"] = str(int(time.time()))
+    st2, _ = nf("PATCH", f"/projects/{proj}/services/combined/lightbase-betalight", {"runtimeEnvironment": env}, tok=tok)
+    print(f"{proj}: env restore PATCH {st2} (keys={len(env)})")
+    merged_out[proj] = {"lb": "https://beta--lightbase-betalight--" + ("skbggd426pg6" if proj == "alpharidwanullah" else "tjf5y79ymy6s") + ".code.run", "cos": "https://cos2--birrcos2--" + ("skbggd426pg6" if proj == "alpharidwanullah" else "tjf5y79ymy6s") + ".code.run", "email": env.get("LIGHTBASE_ADMIN_EMAIL") or ""}
+json.dump(merged_out, open('/tmp/lbinfo.json', 'w'))
+print("PHASE R1 done")
+PY
+    sleep 300
+    python3 - <<'PY'
+import json, uuid, time, urllib.request, urllib.error
+PASS = "Laailaaha-illa-ALLAH"
+class NR(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+op = urllib.request.build_opener(NR)
+def http(url, m, body=None, headers=None, t=90):
+    h = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}; h.update(headers or {})
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(url, method=m, data=data, headers=h)
+    try:
+        with op.open(r, timeout=t) as f: return f.status, dict(f.headers), f.read().decode()
+    except urllib.error.HTTPError as e: return e.code, {}, e.read().decode()
+info = json.load(open('/tmp/lbinfo.json'))
+lbkeys = {}
+SLUGS = ["alhaneef","iqroh","minhaajulhudaa","sharafatadeen","birrpubs","birrpubslab","birrbooks","birrrecharge","birrquotes","schoolconnect","kaatibai","lughoh","muslimjambite","prolearning","researchful","careconnect","birrvideogen","gopoint","audioly","birrmail","airouter","birrtranslation","birrteachers","prodesign","linkme","birrstore","birrclass","birrpay","birrprojects","fleetops"]
+for proj, d in info.items():
+    email = d.get("email") or ""
+    lb = d["lb"]
+    cookie = ""
+    for attempt in range(4):
+        st, hd, bd = http(lb + "/api/v1/dashboard/login", "POST", {"email": email, "password": PASS, "twofa": PASS})
+        if st == 200:
+            cookie = (hd.get("Set-Cookie") or "").split(";")[0]; break
+        print(f"{proj}: login {st} {bd[:80]}; retry in 45s"); time.sleep(45)
+    keys = {}
+    if cookie:
+        st, _, pr = http(lb + "/api/v1/projects", "GET", None, {"Cookie": cookie})
+        try:
+            pj = json.loads(pr); plist = pj.get("projects") or []
+            have = {(p.get("name") or "").lower(): p.get("id") for p in plist}
+        except Exception: have = {}
+        print(f"{proj}: existing projects {len(have)}")
+        for slug in SLUGS:
+            pid = have.get(slug)
+            if not pid:
+                pid = uuid.uuid4().hex[:20]
+                st2, _, cr = http(lb + "/api/v1/projects", "POST", {"id": pid, "name": slug}, {"Cookie": cookie})
+                if st2 not in (200, 201):
+                    print(f"{proj}: {slug} create {st2} {cr[:80]}"); continue
+                time.sleep(0.6)
+            st2, _, kr = http(lb + f"/api/v1/projects/{pid}/keys", "POST", {"label": f"{slug}-fleet"}, {"Cookie": cookie})
+            try:
+                kj = json.loads(kr); key = kj.get("key") or kj.get("apiKey") or (kj.get("data") or {}).get("key") or kj.get("secret")
+                if key: keys[slug] = key
+            except Exception: pass
+            time.sleep(0.5)
+    print(f"{proj}: keys {len(keys)}")
+    lbkeys["alpha" if proj == "alpharidwanullah" else "linkme-nf"] = {**d, "keys": keys}
+json.dump(lbkeys, open('/tmp/lbkeys.json', 'w'))
+print("PHASE R2 done")
+PY
+    python3 - <<'PY' > /tmp/r1keys.env
+import json, re
+lk = json.load(open('/tmp/lbkeys.json'))
+A = lk.get("alpha", {})
+KEYS = A.get("keys", {})
+for slug, key in KEYS.items():
+    print(f"{slug.upper()}_LIGHTBASE_API_KEY={key}")
+print(f"LIGHTBASE_BASE_URL={A.get('lb')}")
+print("R1_LBKEYS_11ROJAB=1")
+PY
+    W=$(wc -l < /tmp/r1keys.env); echo "r1 key lines: $W"
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
+    PID="6b0a17849aebe4355eb5f3cf"
+    mapfile -t KP < <(grep -vE '^\s*(#|$)' /tmp/r1keys.env)
+    for KV in "${KP[@]}"; do hostless env set "$KV" --app birrstack-r1 --project "$PID" 2>&1 | tail -1; done
+    hostless env set R1_LBKEYS_APPLIED=1 --app birrstack-r1 --project "$PID" --deploy 2>&1 | tail -1
+    rm -f /tmp/r1keys.env /tmp/lbkeys.json /tmp/lbinfo.json
+    say "== healths =="
+    for U in "https://beta--lightbase-betalight--tjf5y79ymy6s.code.run/healthz|lb-linkme-nf" "https://beta--lightbase-betalight--skbggd426pg6.code.run/healthz|lb-alpha" "https://birrstack-r1.hostless.app/health|r1" "https://birrstore.hostless.app/|birrstore"; do curl -s -o /dev/null -m 15 -w "${U##*|}: HTTP:%{http_code}\n" "${U%%|*}"; done
+    echo '{"phase":"lb-restore"}' > /tmp/final.json
+    write_result lb-restore-11rojab /tmp/final.json
+    ;;
+
   swap3-11rojab)
     # 11 Rojab 1448 AH — corrective op #3. Facts from swap2:
     #   - alpha Hostless FREE ALLOWANCE is exhausted (the r1 + BirrStore fill it),
