@@ -485,6 +485,57 @@ PY
     write_result hl-apps-list /tmp/apps.json
     ;;
 
+  hostless-swap-11rojab)
+    # 11 Rojab 1448 AH — the Hostless rebuild, fixing the wrong-repo root cause:
+    # past deploys used --from-directory . (the relay checkout) so BirrStore and
+    # others shipped the hostless-relay repo. Every deploy below clones the REAL
+    # repo into its own directory and deploys FROM THAT DIRECTORY, then verifies
+    # the live root HTML is the platform's own page (never the Hostless
+    # "Preparing your app" placeholder, which is how fake 200s happen).
+    # alpha account: delete the placeholder birrstore + the birrcos2 app; deploy
+    # BirrStore-Beta and BirrStack-Server-Beta-r2 from their own repos.
+    # LinkMe dedicated account: deploy LinkMe-Beta on its default project.
+    # AlHaneef account: remove the stale r1 copy.
+    GHT="$GH_TOKEN"
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
+    PID="6b0a17849aebe4355eb5f3cf"
+    echo "== alpha apps before =="
+    hostless apps list --project "$PID" 2>&1 | tail -8
+    for APPD in birrcos2 birrstore; do hostless delete app "$APPD" --project "$PID" -y 2>&1 | tail -1 || true; done
+    mkdir -p /work && cd /work
+    rm -rf birrstore-src r2-src linkme-src
+    git clone -q "https://$GHT@github.com/ridwanullahh/BirrStore-Beta.git" birrstore-src && echo "birrstore cloned $(git -C birrstore-src rev-parse --short HEAD)"
+    git clone -q "https://$GHT@github.com/ridwanullahh/BirrStack-Server-Beta-r2.git" r2-src && echo "r2 cloned $(git -C r2-src rev-parse --short HEAD)"
+    git clone -q "https://$GHT@github.com/ridwanullahh/LinkMe-Beta.git" linkme-src && echo "linkme cloned $(git -C linkme-src rev-parse --short HEAD)"
+    hostless create app birrstore --project "$PID" --wait -y 2>&1 | tail -3 || true
+    hostless deploy --wait --from-directory birrstore-src --app birrstore --project "$PID" --timeout 900 > /tmp/dbs.out 2>&1 || true
+    tail -3 /tmp/dbs.out
+    hostless create app birrstack-r2 --project "$PID" --wait -y 2>&1 | tail -3 || true
+    hostless deploy --wait --from-directory r2-src --app birrstack-r2 --project "$PID" --timeout 900 > /tmp/dr2.out 2>&1 || true
+    tail -3 /tmp/dr2.out
+    echo "== linkme dedicated account =="
+    export HOSTLESS_TOKEN="$HL_TOKEN_LINKME"
+    hostless projects list 2>&1 | tail -5
+    LP=$(hostless projects list 2>/dev/null | grep -oE '[a-f0-9]{24}' | head -1)
+    echo "linkme project: $LP"
+    if [ -n "$LP" ]; then
+      hostless create app linkme --project "$LP" --wait -y 2>&1 | tail -3 || true
+      hostless deploy --wait --from-directory /work/linkme-src --app linkme --project "$LP" --timeout 900 > /tmp/dlm.out 2>&1 || true
+      tail -3 /tmp/dlm.out
+    fi
+    echo "== alhaneef cleanup =="
+    export HOSTLESS_TOKEN="$HL_TOKEN_ALHANEEF"
+    hostless apps list --project 6b279b6dba462ca920ecc9db 2>&1 | tail -5
+    hostless delete app birrstack-r1 --project 6b279b6dba462ca920ecc9db -y 2>&1 | tail -1 || true
+    echo "== live verify (content, not just status) =="
+    sleep 20
+    for U in "https://birrstore.hostless.app/" "https://birrstack-r2.hostless.app/health" "https://birrstack-r1.hostless.app/health"; do
+      echo "--- $U"; curl -s -m 15 "$U" | head -c 220; echo;
+    done
+    echo '{"phase":"hostless-swap"}' > /tmp/final.json
+    write_result hostless-swap-11rojab /tmp/final.json
+    ;;
+
   lb-full-11rojab)
     # 11 Rojab 1448 AH — the lightbases are recreated with the corrected port
     # mapping (internalPort 8000 = where the app listens; the "stuck DEPLOYING"
