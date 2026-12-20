@@ -569,7 +569,7 @@ except Exception: pass" "$2"; }
     # BirrStore-Beta and BirrStack-Server-Beta-r2 from their own repos.
     # LinkMe dedicated account: deploy LinkMe-Beta on its default project.
     # AlHaneef account: remove the stale r1 copy.
-    GHT="$GH_TOKEN"
+    GHT="$GH_PAT"
     export HOSTLESS_TOKEN="$HL_TOKEN_ALPHA"
     PID="6b0a17849aebe4355eb5f3cf"
     echo "== alpha apps before =="
